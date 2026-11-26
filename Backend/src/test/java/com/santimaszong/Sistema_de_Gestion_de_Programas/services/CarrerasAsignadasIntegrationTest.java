@@ -1,5 +1,7 @@
 package com.santimaszong.Sistema_de_Gestion_de_Programas.services;
 
+import com.santimaszong.Sistema_de_Gestion_de_Programas.support.PostgresVerificationInitializer;
+
 import com.santimaszong.Sistema_de_Gestion_de_Programas.controller.CarreraController;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.dto.carrera.CarreraResponseDTO;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.entities.*;
@@ -13,9 +15,9 @@ import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.*;
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
@@ -29,7 +31,7 @@ import static org.mockito.Mockito.*;
 
 @DataJpaTest(showSql = false)
 @TestPropertySource(locations = "classpath:application-ci.properties")
-@ContextConfiguration(classes = CarrerasAsignadasIntegrationTest.Config.class)
+@ContextConfiguration(classes = CarrerasAsignadasIntegrationTest.Config.class, initializers = PostgresVerificationInitializer.class)
 @Import({CarreraServiceImpl.class, ContextoPrograma.class})
 class CarrerasAsignadasIntegrationTest {
     @Configuration
@@ -40,11 +42,11 @@ class CarrerasAsignadasIntegrationTest {
 
     @Autowired EntityManager em;
     @Autowired CarreraService servicio;
-    @MockBean DepartamentoService departamentos;
-    @MockBean UsuarioDepartamentoService usuarios;
-    @MockBean CarreraMapper mapper;
-    @MockBean CarreraPlanMapper planes;
-    @MockBean EmailService correos;
+    @MockitoBean DepartamentoService departamentos;
+    @MockitoBean UsuarioDepartamentoService usuarios;
+    @MockitoBean CarreraMapper mapper;
+    @MockitoBean CarreraPlanMapper planes;
+    @MockitoBean EmailService correos;
 
     DepartamentoEntity departamento, otroDepartamento;
     UsuarioDepartamentoEntity coordinador;

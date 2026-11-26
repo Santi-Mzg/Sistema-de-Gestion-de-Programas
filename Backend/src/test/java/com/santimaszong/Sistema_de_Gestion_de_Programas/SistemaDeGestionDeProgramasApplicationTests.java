@@ -18,7 +18,9 @@ class SistemaDeGestionDeProgramasApplicationTests extends IsolatedApplicationTes
     @Test
     void contextLoads() throws Exception {
         try (var connection = dataSource.getConnection()) {
-            assertThat(connection.getMetaData().getURL()).startsWith("jdbc:h2:mem:");
+            String port = System.getProperty(com.santimaszong.Sistema_de_Gestion_de_Programas.support.PostgresVerificationInitializer.PORT_PROPERTY);
+            assertThat(connection.getMetaData().getURL()).startsWith(port == null
+                    ? "jdbc:h2:mem:" : "jdbc:postgresql://127.0.0.1:" + port + "/silabus_m1?");
         }
         assertThat(mockingDetails(context.getBean(DatabaseSeeder.class)).isMock()).isTrue();
         assertThat(mockingDetails(context.getBean(ResendEmailSender.class)).isMock()).isTrue();

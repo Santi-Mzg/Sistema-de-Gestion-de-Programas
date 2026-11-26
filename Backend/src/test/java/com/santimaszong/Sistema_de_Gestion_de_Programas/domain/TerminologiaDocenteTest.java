@@ -1,6 +1,6 @@
 package com.santimaszong.Sistema_de_Gestion_de_Programas.domain;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.converters.EstadoProgramaConverter;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.dto.programa.ProgramaCargaDTO;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.enums.EstadoPrograma;
@@ -27,7 +27,7 @@ class TerminologiaDocenteTest {
 
     @Test
     void jsonAceptaLosAliasHistoricosPeroDevuelveElNombreActual() throws Exception {
-        ObjectMapper mapper = new ObjectMapper();
+        JsonMapper mapper = new JsonMapper();
         String[] anteriores = {"RECHAZADO_A_PROFESOR", "COMPLETO_POR_PROFESOR",
                 "COMPLETO_POR_ADMINISTRACION", "COMPLETO_POR_SECRETARIA", "COMPLETO_POR_DOCENTE",
                 "APROBADO_POR_COMISION", "APROBADO_POR_SECRETARIA"};
@@ -55,13 +55,13 @@ class TerminologiaDocenteTest {
         assertThatThrownBy(() -> EstadoPrograma.fromValue(estado)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new EstadoProgramaConverter().convertToEntityAttribute(estado))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new ObjectMapper().readValue("\"" + estado + "\"", EstadoPrograma.class))
-                .isInstanceOf(com.fasterxml.jackson.databind.JsonMappingException.class);
+        assertThatThrownBy(() -> new JsonMapper().readValue("\"" + estado + "\"", EstadoPrograma.class))
+                .isInstanceOf(tools.jackson.core.JacksonException.class);
     }
 
     @Test
     void aceptaElNombreAnteriorDelResponsableYSerializaDocente() throws Exception {
-        ObjectMapper mapper = new ObjectMapper();
+        JsonMapper mapper = new JsonMapper();
         ProgramaCargaDTO datos = mapper.readValue("{\"profesorResponsableId\":42}", ProgramaCargaDTO.class);
         assertThat(datos.getDocenteResponsableId()).isEqualTo(42L);
         var json = mapper.readTree(mapper.writeValueAsString(datos));

@@ -1,5 +1,7 @@
 package com.santimaszong.Sistema_de_Gestion_de_Programas.services;
 
+import com.santimaszong.Sistema_de_Gestion_de_Programas.support.PostgresVerificationInitializer;
+
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.dto.programa.*;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.entities.*;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.enums.*;
@@ -12,19 +14,21 @@ import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.*;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.context.jdbc.SqlConfig;
 import java.util.*;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @DataJpaTest(showSql = false)
 @org.springframework.test.context.TestPropertySource(locations = "classpath:application-ci.properties")
-@ContextConfiguration(classes = ProgramaCircuitoIntegrationTest.Config.class)
+@ContextConfiguration(classes = ProgramaCircuitoIntegrationTest.Config.class, initializers = PostgresVerificationInitializer.class)
 @Import({ProgramaWorkflowService.class, ContextoPrograma.class, ProgramaBorradorService.class})
 class ProgramaCircuitoIntegrationTest {
     @Configuration
@@ -38,7 +42,7 @@ class ProgramaCircuitoIntegrationTest {
     @Autowired ProgramaDraftRepository drafts;
     @Autowired ProgramaRepository programas;
     @Autowired DecisionComisionRepository decisiones;
-    @MockBean EmailService correo;
+    @MockitoBean EmailService correo;
     UsuarioDepartamentoEntity vinculo;
     MateriaEntity materia;
     CarreraPlanEntity plan;
@@ -179,7 +183,8 @@ class ProgramaCircuitoIntegrationTest {
         enviarDocente(p); em.flush(); em.clear(); p = em.find(ProgramaEntity.class, p.getId());
         assertThat(p.getDecisionesComision()).hasSize(6);
         assertThat(p.getBloqueMultiple()).allSatisfy(pc -> assertThat(pc.getDecisionComision().getResultado()).isEqualTo(ResultadoDecisionComision.PENDIENTE));
-        assertThat(p.getBloqueMultiple().get(0).getContribucion()).isEqualTo("Contribución del primer plan");
+        assertThat(p.getBloqueMultiple()).filteredOn(pc -> pc.getCarreraPlan().getId().equals(plan.getId()))
+                .singleElement().satisfies(pc -> assertThat(pc.getContribucion()).isEqualTo("Contribución del primer plan"));
         assertThat(decisiones.countPendientesRondaActual(p.getId())).isEqualTo(3);
         assertThat(programas.count(ProgramaSpecifications.pendienteComision(vinculo.getId()))).isEqualTo(1);
         assertThat(p.getHistorialEstados()).extracting(EstadoHistoricoEntity::getEstado)
@@ -237,6 +242,12 @@ class ProgramaCircuitoIntegrationTest {
         verify(correo).sendEmailNotificacionCargaDocente(vinculo.getEmail(), p, plan.getCarrera());
     }
 
+    // Solo en el esquema desechable de esta prueba: representa la columna histórica sin el CHECK de Hibernate 7.
+    // Se ejecuta antes del fixture de cada caso; los esquemas nuevos conservan sus restricciones.
+    @Sql(statements = {
+            "ALTER TABLE programas DROP COLUMN estado_actual",
+            "ALTER TABLE programas ADD estado_actual VARCHAR(255)"
+    }, config = @SqlConfig(transactionMode = SqlConfig.TransactionMode.ISOLATED))
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource({
             "COMPLETO_POR_PROFESOR,PENDIENTE_DE_COMISIONES_CURRICULARES",

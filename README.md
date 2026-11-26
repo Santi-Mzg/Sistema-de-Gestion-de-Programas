@@ -231,7 +231,7 @@ Backend y frontend declaran la versión de aplicación **1.3.1**. Las versiones 
 
 | Componente | Tecnología |
 | --- | --- |
-| Backend | Java 21 / Spring Boot 3.5.15 |
+| Backend | Java 21 / Spring Boot 4.2.0 |
 | Persistencia | Spring Data JPA / Hibernate; MapStruct 1.6.3 |
 | Base de datos | PostgreSQL; PostgreSQL 17 Alpine para el entorno local de pruebas |
 | Migraciones | Flyway disponible y scripts SQL manuales de adaptación, sujetos a revisión |
@@ -321,6 +321,14 @@ Build y suite ordinaria en un mismo paso:
 
 En Windows, el wrapper equivalente es `mvnw.cmd`. El perfil `ci` utiliza H2 en memoria, mocks para las integraciones de los contextos completos y excluye los lanzadores de datos persistentes del paquete `local`.
 
+Con Docker iniciado, la misma suite puede verificarse contra PostgreSQL 17 desechable desde la raíz, ejecutando Java 21:
+
+```powershell
+.\Backend\scripts\verificar-postgres.ps1 -JavaHome "C:\ruta\al\jdk-21"
+```
+
+El script crea un contenedor temporal sin volúmenes, publica un puerto aleatorio solo en loopback y lo elimina al terminar. Cada contexto usa un esquema propio; las integraciones siguen simuladas. Los informes quedan en `Backend/target/surefire-postgres-reports`. CI ejecuta ambas variantes, H2 y PostgreSQL, con Java 21.
+
 ## Frontend
 
 Instalar las dependencias desde el lockfile:
@@ -402,11 +410,13 @@ Para una instalación institucional, las credenciales y secretos deben ser gesti
 
 Los lanzadores locales fijan sus destinos de prueba y no deben confundirse con la configuración de producción. La excepción de cookie para HTTP local requiere simultáneamente `NODE_ENV=development` y `SILABUS_DEV_LOCAL=true`; fuera de esa combinación se conserva la cookie Secure y SameSite=None.
 
+En Boot 4.2, una infraestructura con proxy que suministra y reemplaza cabeceras `X-Forwarded-*` puede configurar `SERVER_REQUEST_HEADER_FORWARDED_STRATEGY=framework` y `SERVER_REQUEST_HEADER_FORWARDED_NAMING=x-forwarded`. Si además publica el backend bajo un prefijo mediante `X-Forwarded-Prefix`, requiere `SERVER_REQUEST_HEADER_FORWARDED_USE_PREFIX=true`. No combinar la propiedad nueva con `SERVER_FORWARD_HEADERS_STRATEGY`. Las pruebas HTTP verifican la URL pública de OpenAPI, redirecciones de Swagger y permisos con esa configuración sintética; no sustituyen la comprobación del proxy institucional.
+
 ---
 
 # Base de datos
 
-El sistema utiliza PostgreSQL como motor de persistencia. Los contextos automatizados aislados usan H2 en memoria; no verifican por sí solos las diferencias de PostgreSQL ni la concurrencia real.
+El sistema utiliza PostgreSQL como motor de persistencia. La suite automatizada se ejecuta con H2 en memoria y también contra PostgreSQL 17 desechable, con un esquema independiente por contexto. Esto cubre diferencias del motor; las pruebas de concurrencia real requieren escenarios adicionales.
 
 Flyway está incluido y las migraciones versionadas se ubican en:
 
@@ -473,9 +483,9 @@ cd Backend
 ./mvnw -Pci clean verify --no-transfer-progress
 ```
 
-El perfil `ci` ejecuta la suite ordinaria y genera el JAR con configuración aislada. Los contextos completos simulan el seeder y los proveedores de correo e IA; las pruebas JPA usan H2 en memoria y datos sintéticos. Los reportes quedan en `Backend/target/surefire-reports/`.
+El perfil `ci` ejecuta la suite ordinaria y genera el JAR con configuración aislada. Los contextos completos simulan el seeder y los proveedores de correo e IA; las pruebas JPA usan H2 en memoria por defecto y admiten PostgreSQL desechable mediante el lanzador de verificación. Los reportes quedan en `Backend/target/surefire-reports/` y `Backend/target/surefire-postgres-reports/`, respectivamente.
 
-Las pruebas incorporadas cubren reglas del circuito, compatibilidad de estados, contexto/permisos, rondas y borradores, coordinación de Área, asignaciones, materias sin programa, estadísticas y notificaciones. Los archivos antiguos que conservan pruebas comentadas no agregan cobertura ejecutada.
+Las pruebas incorporadas cubren reglas del circuito, compatibilidad de estados, contexto/permisos, rondas y borradores, coordinación de Área, asignaciones, materias sin programa, estadísticas y notificaciones. También verifican contratos JSON/OpenAPI, autenticación por JWT y HTTP real detrás de un proxy con CORS. Los archivos antiguos que conservan pruebas comentadas no agregan cobertura ejecutada.
 
 `LocalDatabaseSeedTest` y `LocalManualFixtureTest` son lanzadores optativos con escrituras persistentes, excluidos del perfil `ci`. Su uso se documenta en la guía local y no forma parte del comando anterior. Las pruebas con PostgreSQL concurrente y los recorridos completos autenticados en navegador siguen pendientes de una etapa específica.
 
@@ -498,7 +508,7 @@ CI ejecuta además `npm run build`. Estas comprobaciones no sustituyen las prueb
 
 # Pipeline DevSecOps
 
-El pipeline de GitHub Actions se ejecuta ante pushes y Pull Requests dirigidos a **`develop` y `main`**. Utiliza Java 21 y Node.js 22.
+El pipeline de GitHub Actions se ejecuta ante pushes y Pull Requests dirigidos a **`main`**. Utiliza Java 21 y Node.js 22; el backend se verifica con H2 y PostgreSQL 17 desechable.
 
 El pipeline contempla:
 

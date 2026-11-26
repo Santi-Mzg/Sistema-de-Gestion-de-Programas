@@ -1,5 +1,7 @@
 package com.santimaszong.Sistema_de_Gestion_de_Programas.services;
 
+import com.santimaszong.Sistema_de_Gestion_de_Programas.support.PostgresVerificationInitializer;
+
 import com.santimaszong.Sistema_de_Gestion_de_Programas.controller.MateriaController;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.dto.materia.MateriaResponseDTO;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.entities.*;
@@ -15,9 +17,9 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mapstruct.factory.Mappers;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.*;
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
@@ -33,7 +35,7 @@ import static org.mockito.Mockito.*;
 
 @DataJpaTest(showSql = false)
 @TestPropertySource(locations = "classpath:application-ci.properties")
-@ContextConfiguration(classes = MateriasSinProgramaIntegrationTest.Config.class)
+@ContextConfiguration(classes = MateriasSinProgramaIntegrationTest.Config.class, initializers = PostgresVerificationInitializer.class)
 @Import({MateriaServiceImpl.class, ContextoPrograma.class})
 class MateriasSinProgramaIntegrationTest {
     @Configuration
@@ -46,9 +48,9 @@ class MateriasSinProgramaIntegrationTest {
 
     @Autowired EntityManager em;
     @Autowired MateriaService servicio;
-    @MockBean CarreraService carreras;
-    @MockBean AreaService areas;
-    @MockBean ProgramaWorkflowService workflow;
+    @MockitoBean CarreraService carreras;
+    @MockitoBean AreaService areas;
+    @MockitoBean ProgramaWorkflowService workflow;
 
     DepartamentoEntity departamento;
     DepartamentoEntity otroDepartamento;

@@ -1,5 +1,7 @@
 package com.santimaszong.Sistema_de_Gestion_de_Programas.services;
 
+import com.santimaszong.Sistema_de_Gestion_de_Programas.support.PostgresVerificationInitializer;
+
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.dto.programa.*;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.entities.*;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.enums.*;
@@ -16,9 +18,9 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.*;
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
@@ -40,7 +42,7 @@ import static org.mockito.Mockito.*;
 
 @DataJpaTest(showSql = false)
 @TestPropertySource(locations = "classpath:application-ci.properties")
-@ContextConfiguration(classes = DashboardPendientesIntegrationTest.Config.class)
+@ContextConfiguration(classes = DashboardPendientesIntegrationTest.Config.class, initializers = PostgresVerificationInitializer.class)
 @Import({ProgramaServiceImpl.class, ContextoPrograma.class})
 class DashboardPendientesIntegrationTest {
     @Configuration
@@ -52,16 +54,16 @@ class DashboardPendientesIntegrationTest {
     @Autowired EntityManager em;
     @Autowired ProgramaService servicio;
     @Autowired UsuarioDepartamentoRepository usuariosDepartamento;
-    @MockBean MateriaService materias;
-    @MockBean AreaService areas;
-    @MockBean CarreraService carreras;
-    @MockBean UsuarioDepartamentoService usuarios;
-    @MockBean EmailService correo;
-    @MockBean ProgramaWorkflowService workflow;
-    @MockBean ProgramaResponseMapper completo;
-    @MockBean ProgramaResponseReducedMapper reducido;
-    @MockBean ProgramaCargaMapper carga;
-    @MockBean ProgramaCarreraMapper bloques;
+    @MockitoBean MateriaService materias;
+    @MockitoBean AreaService areas;
+    @MockitoBean CarreraService carreras;
+    @MockitoBean UsuarioDepartamentoService usuarios;
+    @MockitoBean EmailService correo;
+    @MockitoBean ProgramaWorkflowService workflow;
+    @MockitoBean ProgramaResponseMapper completo;
+    @MockitoBean ProgramaResponseReducedMapper reducido;
+    @MockitoBean ProgramaCargaMapper carga;
+    @MockitoBean ProgramaCarreraMapper bloques;
 
     DepartamentoEntity departamento, otroDepartamento;
     UsuarioDepartamentoEntity actor, actorOtroDepartamento, otroActor;
