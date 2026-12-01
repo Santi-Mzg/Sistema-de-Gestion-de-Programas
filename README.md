@@ -176,7 +176,13 @@ Las vistas **Mis áreas** y **Mis carreras** utilizan las asignaciones del usuar
 
 Se envían notificaciones por cambios de etapa, devoluciones, asignaciones y remociones de responsabilidades. Se incorporan avisos de carga de Secretaría inicial y de asignación, remoción y revisión de Coordinación de Área.
 
-El transporte está desacoplado mediante `EmailSender`, con Resend como proveedor actual. En el perfil `dev-local` el correo se simula sin envío externo.
+Los correos se guardan en `email_outbox` en la misma transacción que la operación que los origina. Un worker separado consulta la cola cada 10 segundos y envía mediante `EmailSender`, con Resend como proveedor actual. Si el proveedor falla, el cambio del programa permanece confirmado y el correo queda disponible para reintento; un rollback descarta ambos cambios.
+
+Cada correo tiene hasta 8 intentos, con espera exponencial desde 1 minuto hasta 1 hora, y una reserva de 5 minutos recuperable después de una interrupción. Los reintentos conservan la misma clave de idempotencia. La ventana máxima es de 23 horas, inferior a las [24 horas de idempotencia de Resend](https://resend.com/docs/dashboard/emails/idempotency-keys); los mensajes de alta y recuperación de contraseña vencen a los 55 minutos, con margen respecto de la vigencia de una hora de los tokens. La validación del enlace sigue a cargo del backend. La aceptación por Resend no acredita la entrega al buzón.
+
+El cuerpo se cifra con AES-256-GCM y se elimina al finalizar por envío, fallo definitivo o vencimiento. El historial restante se conserva 7 días; los logs registran identificador, intento y código de resultado, sin cuerpos ni destinatarios. Los estados internos son `PENDING`, `PROCESSING`, `SENT`, `FAILED` y `EXPIRED`. No hay reenvío automático de estados terminales ni endpoints nuevos para administrarlos.
+
+En `ci`, `dast` y `dev-local` el worker automático está deshabilitado. Las pruebas invocan explícitamente el dispatcher con el proveedor simulado; en desarrollo local las operaciones guardan pendientes sin enviarlos. Estos perfiles admiten una clave sintética exclusiva de pruebas y no deben utilizarse en producción.
 
 ### Dashboards
 
@@ -398,6 +404,7 @@ GEMINI_API_KEY=
 # Email
 RESEND_API_KEY=
 RESEND_FROM_EMAIL=
+APP_EMAIL_OUTBOX_ENCRYPTION_KEY=
 
 # Frontend / proxy Next.js
 NEXT_PUBLIC_API_URL=
@@ -408,6 +415,8 @@ SILABUS_DEV_LOCAL=false
 
 Para una instalación institucional, las credenciales y secretos deben ser gestionados por la infraestructura de la UNS.
 
+El outbox requiere `APP_EMAIL_OUTBOX_ENCRYPTION_KEY`: una clave independiente de JWT, de 32 bytes aleatorios codificados en Base64, compartida por todas las instancias y conservada entre reinicios. Sin ella el backend falla al iniciar fuera de los perfiles sintéticos. No rotar esa clave ni cambiar el remitente mientras existan correos pendientes: impediría descifrarlos o alteraría la solicitud idempotente. Para suspender el worker durante mantenimiento se puede configurar `app.email-outbox.dispatch-enabled=false`; las operaciones continúan guardando pendientes con su vencimiento original. Los límites y tiempos se configuran bajo `app.email-outbox`, con validación de las ventanas máximas.
+
 Los lanzadores locales fijan sus destinos de prueba y no deben confundirse con la configuración de producción. La excepción de cookie para HTTP local requiere simultáneamente `NODE_ENV=development` y `SILABUS_DEV_LOCAL=true`; fuera de esa combinación se conserva la cookie Secure y SameSite=None.
 
 En Boot 4.2, una infraestructura con proxy que suministra y reemplaza cabeceras `X-Forwarded-*` puede configurar `SERVER_REQUEST_HEADER_FORWARDED_STRATEGY=framework` y `SERVER_REQUEST_HEADER_FORWARDED_NAMING=x-forwarded`. Si además publica el backend bajo un prefijo mediante `X-Forwarded-Prefix`, requiere `SERVER_REQUEST_HEADER_FORWARDED_USE_PREFIX=true`. No combinar la propiedad nueva con `SERVER_FORWARD_HEADERS_STRATEGY`. Las pruebas HTTP verifican la URL pública de OpenAPI, redirecciones de Swagger y permisos con esa configuración sintética; no sustituyen la comprobación del proxy institucional.
@@ -416,7 +425,7 @@ En Boot 4.2, una infraestructura con proxy que suministra y reemplaza cabeceras 
 
 # Base de datos
 
-El sistema utiliza PostgreSQL como motor de persistencia. La suite automatizada se ejecuta con H2 en memoria y también contra PostgreSQL 17 desechable, con un esquema independiente por contexto. Esto cubre diferencias del motor; las pruebas de concurrencia real requieren escenarios adicionales.
+El sistema utiliza PostgreSQL como motor de persistencia. La suite automatizada se ejecuta con H2 en memoria y también contra PostgreSQL 17 desechable, con un esquema independiente por contexto. Incluye reservas concurrentes del outbox; la concurrencia del circuito de programas requiere escenarios adicionales.
 
 Flyway está incluido y las migraciones versionadas se ubican en:
 
@@ -425,6 +434,8 @@ Backend/src/main/resources/db/migration/
 ```
 
 La ejecución de Flyway depende de la configuración del entorno: los perfiles de pruebas `ci` y de desarrollo manual `dev-local` lo mantienen deshabilitado. El lanzador de desarrollo valida el esquema preparado y no aplica migraciones al arrancar.
+
+M2 agrega `V2__create_email_outbox.sql`, que crea únicamente la tabla de correos pendientes, sus restricciones e índices, sin modificar programas existentes. Antes de desplegar esta versión debe revisarse y aplicarse sobre el esquema destino mediante el procedimiento de migración correspondiente; no ejecutar ciegamente migraciones históricas ya resueltas. Las pruebas ejecutan este SQL en un esquema descartable y validan su compatibilidad con la entidad Hibernate. La implementación local de M2 no aplica cambios en Aiven. El perfil `dev-local` también necesita preparar esta tabla antes de validar el esquema.
 
 El modelo actual incorpora coordinación de Área, contenidos mínimos en el programa, decisiones por programa/plan/ronda y una identidad ampliada para los borradores. Los estados persistidos utilizan los nombres `PENDIENTE_DE_...`, `RECHAZADO_A_...` y `APROBADO`. La compatibilidad de lectura con nombres anteriores no sustituye la adaptación de columnas, claves y restricciones necesaria para escribir con el modelo nuevo.
 
@@ -487,7 +498,9 @@ El perfil `ci` ejecuta la suite ordinaria y genera el JAR con configuración ais
 
 Las pruebas incorporadas cubren reglas del circuito, compatibilidad de estados, contexto/permisos, rondas y borradores, coordinación de Área, asignaciones, materias sin programa, estadísticas y notificaciones. También verifican contratos JSON/OpenAPI, autenticación por JWT y HTTP real detrás de un proxy con CORS. Los archivos antiguos que conservan pruebas comentadas no agregan cobertura ejecutada.
 
-`LocalDatabaseSeedTest` y `LocalManualFixtureTest` son lanzadores optativos con escrituras persistentes, excluidos del perfil `ci`. Su uso se documenta en la guía local y no forma parte del comando anterior. Las pruebas con PostgreSQL concurrente y los recorridos completos autenticados en navegador siguen pendientes de una etapa específica.
+El outbox se verifica con operaciones reales del workflow y proveedores simulados: confirmación/rollback atómicos, envío fuera de transacción, recuperación de reservas, concurrencia, clave idempotente estable, clasificación de errores, reintentos acotados, cifrado, vencimiento y limpieza. La entrega real de Resend no se ejercita en esta suite.
+
+`LocalDatabaseSeedTest` y `LocalManualFixtureTest` son lanzadores optativos con escrituras persistentes, excluidos del perfil `ci`. Su uso se documenta en la guía local y no forma parte del comando anterior. La concurrencia del circuito de programas y los recorridos completos autenticados en navegador siguen pendientes de una etapa específica.
 
 ## Frontend
 

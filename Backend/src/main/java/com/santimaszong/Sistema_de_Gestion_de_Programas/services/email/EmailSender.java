@@ -7,4 +7,8 @@ public interface EmailSender {
             String subject,
             String htmlBody
     );
+
+    default void sendHtmlEmail(String to, String subject, String htmlBody, String idempotencyKey) {
+        sendHtmlEmail(to, subject, htmlBody);
+    }
 }

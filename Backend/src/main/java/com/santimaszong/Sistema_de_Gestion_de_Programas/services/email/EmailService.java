@@ -7,17 +7,17 @@ import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.entities.Programa
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.entities.UserEntity;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.entities.UsuarioDepartamentoEntity;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.enums.Rol;
-import org.springframework.scheduling.annotation.Async;
+import com.santimaszong.Sistema_de_Gestion_de_Programas.services.email.outbox.EmailOutboxService;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.HtmlUtils;
 
 @Service
 public class EmailService {
 
-    private final EmailSender emailSender;
+    private final EmailOutboxService emailOutbox;
 
-    public EmailService(EmailSender emailSender) {
-        this.emailSender = emailSender;
+    public EmailService(EmailOutboxService emailOutbox) {
+        this.emailOutbox = emailOutbox;
     }
 
     public void sendEmailNotificacionCargaSecretariaInicial(
@@ -29,7 +29,7 @@ public class EmailService {
                 + "de Administración, completar los <strong>contenidos mínimos y bloques múltiples</strong> "
                 + "y enviar el programa al docente responsable. Si necesita una corrección de Administración, "
                 + "puede devolverlo con la justificación correspondiente.</p>";
-        emailSender.sendHtmlEmail(destinatario.getEmail(), "Programa pendiente de carga de Secretaría inicial",
+        emailOutbox.enqueue(destinatario.getEmail(), "Programa pendiente de carga de Secretaría inicial",
                 mensajeCircuito("Carga inicial de Secretaría Académica", destinatario.getUsuario(), contenido));
     }
 
@@ -43,7 +43,7 @@ public class EmailService {
                 + "<p>Seleccione el departamento y el rol de Coordinador de Área y revise sus pendientes. "
                 + "Puede aceptar para enviarlo a las comisiones curriculares o devolverlo a Administración, "
                 + "Secretaría inicial o Docente, indicando una justificación.</p>";
-        emailSender.sendHtmlEmail(destinatario.getEmail(), "Programa pendiente de revisión de Área",
+        emailOutbox.enqueue(destinatario.getEmail(), "Programa pendiente de revisión de Área",
                 mensajeCircuito("Revisión de Coordinación de Área", destinatario.getUsuario(), contenido));
     }
 
@@ -53,7 +53,7 @@ public class EmailService {
                 + "<p>Seleccione el departamento y el rol de Coordinador de Área para acceder a "
                 + "<strong>Mis áreas</strong>. Revise sus <strong>programas pendientes de revisión</strong>: "
                 + "puede haber programas esperando su intervención.</p>";
-        emailSender.sendHtmlEmail(destinatario.getEmail(), "Asignación de Coordinación de Área - " + area.getNombre(),
+        emailOutbox.enqueue(destinatario.getEmail(), "Asignación de Coordinación de Área - " + area.getNombre(),
                 mensajeCircuito("Asignación de Coordinación de Área", destinatario.getUsuario(), contenido));
     }
 
@@ -63,7 +63,7 @@ public class EmailService {
                 + resumenArea(area)
                 + "<p>Ya no tiene las funciones de coordinación de esta área. "
                 + "Si coordina otras áreas, conserva las funciones correspondientes a esas asignaciones.</p>";
-        emailSender.sendHtmlEmail(destinatario.getEmail(), "Remoción de Coordinación de Área - " + area.getNombre(),
+        emailOutbox.enqueue(destinatario.getEmail(), "Remoción de Coordinación de Área - " + area.getNombre(),
                 mensajeCircuito("Actualización de Coordinación de Área", destinatario.getUsuario(), contenido));
     }
 
@@ -107,7 +107,6 @@ public class EmailService {
     }
 
     // EMAILS SERVICES
-    @Async
     public void sendEmailNuevoUsuario(String destinatario, String rawToken) {
         String htmlTemplate = String.format(
                     "<div style='font-family: sans-serif; padding: 20px; color: #333;'>" +
@@ -124,11 +123,10 @@ public class EmailService {
 
         String htmlBody = htmlTemplate.replace("{{link}}", "https://sistema-de-gestion-de-programas-fro.vercel.app/set-password?token="+rawToken);
 
-        emailSender.sendHtmlEmail(destinatario, "Bienvenido a Sílabus-UNS", htmlBody);
+        emailOutbox.enqueueAccessLink(destinatario, "Bienvenido a Sílabus-UNS", htmlBody);
     }
 
 
-    @Async
     public void sendEmailNuevoDepartamento(String destinatario, String departamentoName) {
         String htmlBody = String.format(
                 "<div style='font-family: sans-serif; padding: 20px; color: #333;'>" +
@@ -146,10 +144,9 @@ public class EmailService {
                             "</div>",
                 departamentoName
         );
-        emailSender.sendHtmlEmail(destinatario, "Nuevo acceso a departamento", htmlBody);
+        emailOutbox.enqueue(destinatario, "Nuevo acceso a departamento", htmlBody);
     }
 
-    @Async
     public void sendEmailRecuperarPassword(String destinatario, String rawToken) {
         String htmlTemplate =
                 "<div style='font-family: sans-serif; padding: 20px; color: #333;'>" +
@@ -171,11 +168,10 @@ public class EmailService {
 
         String htmlBody = htmlTemplate.replace("{{link}}", "https://sistema-de-gestion-de-programas-fro.vercel.app/set-password?token="+rawToken);
 
-        emailSender.sendHtmlEmail(destinatario, "Cambio de contraseña - Sílabus UNS", htmlBody);
+        emailOutbox.enqueueAccessLink(destinatario, "Cambio de contraseña - Sílabus UNS", htmlBody);
     }
 
 
-    @Async
     public void sendEmailNotificacionCargaAdministrativo(
             String destinatario,
             UserEntity docente,
@@ -200,14 +196,13 @@ public class EmailService {
                 docente.getNombre(), docente.getApellido(), materia.getNombre(), materia.getCodigo()
         );
 
-        emailSender.sendHtmlEmail(
+        emailOutbox.enqueue(
                 destinatario,
                 "Nuevo Programa Cargado - " + materia.getNombre(),
                 htmlBody
         );
     }
 
-    @Async
     public void sendEmailNotificacionCargaDocente(
             String destinatario,
             ProgramaEntity programa,
@@ -236,12 +231,11 @@ public class EmailService {
                 programa.getAnio()
         );
 
-        emailSender.sendHtmlEmail(destinatario, "Programa pendiente de revisión", htmlBody);
+        emailOutbox.enqueue(destinatario, "Programa pendiente de revisión", htmlBody);
 
     }
 
 
-    @Async
     public void sendEmailNotificacionAprobacionComision(
             String destinatario,
             UserEntity secretaria,
@@ -270,10 +264,9 @@ public class EmailService {
 
         );
 
-        emailSender.sendHtmlEmail(destinatario, "Programa aprobado por comisión", htmlBody);
+        emailOutbox.enqueue(destinatario, "Programa aprobado por comisión", htmlBody);
     }
 
-    @Async
     public void sendEmailNotificacionRechazo(
             String destinatarioEmail,
             UserEntity destinatario,
@@ -309,10 +302,9 @@ public class EmailService {
                 materia.getCodigo(),
                 justificacion
         );
-        emailSender.sendHtmlEmail(destinatarioEmail, "Correcciones requeridas", htmlBody);
+        emailOutbox.enqueue(destinatarioEmail, "Correcciones requeridas", htmlBody);
     }
 
-    @Async
     public void sendEmailNotificacionRechazoComision(
             String destinatarioEmail,
             UserEntity destinatario,
@@ -348,10 +340,9 @@ public class EmailService {
                 materia.getCodigo(),
                 justificacion
         );
-        emailSender.sendHtmlEmail(destinatarioEmail, "Correcciones requeridas", htmlBody);
+        emailOutbox.enqueue(destinatarioEmail, "Correcciones requeridas", htmlBody);
     }
 
-    @Async
     public void sendEmailNotificacionRechazoOtrasComisiones(
             String destinatarioEmail,
             UserEntity destinatario,
@@ -404,7 +395,7 @@ public class EmailService {
                 justificacion
         );
 
-        emailSender.sendHtmlEmail(
+        emailOutbox.enqueue(
                 destinatarioEmail,
                 "Programa devuelto para correcciones",
                 htmlBody
@@ -443,7 +434,7 @@ public class EmailService {
                 nombreAmbito
         );
 
-        emailSender.sendHtmlEmail(
+        emailOutbox.enqueue(
                 destinatarioEmail,
                 "Asignación de cargo - " + cargo,
                 htmlBody
@@ -476,7 +467,7 @@ public class EmailService {
                 nombreAmbito
         );
 
-        emailSender.sendHtmlEmail(
+        emailOutbox.enqueue(
                 destinatarioEmail,
                 "Actualización de cargo - " + cargo,
                 htmlBody

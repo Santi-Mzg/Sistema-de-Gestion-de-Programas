@@ -1,6 +1,7 @@
 package com.santimaszong.Sistema_de_Gestion_de_Programas.services.email;
 
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.entities.*;
+import com.santimaszong.Sistema_de_Gestion_de_Programas.services.email.outbox.EmailOutboxService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -11,7 +12,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 class EmailServiceTest {
-    private final EmailSender sender = mock(EmailSender.class);
+    private final EmailOutboxService sender = mock(EmailOutboxService.class);
     private final EmailService service = new EmailService(sender);
     private UsuarioDepartamentoEntity destinatario;
     private AreaEntity area;
@@ -99,7 +100,7 @@ class EmailServiceTest {
 
     private String cuerpoEnviado(String asunto) {
         ArgumentCaptor<String> cuerpo = ArgumentCaptor.forClass(String.class);
-        verify(sender).sendHtmlEmail(eq("destinatario@example.invalid"), eq(asunto), cuerpo.capture());
+        verify(sender).enqueue(eq("destinatario@example.invalid"), eq(asunto), cuerpo.capture());
         verifyNoMoreInteractions(sender);
         assertThat(cuerpo.getValue()).contains("Acceder al Sistema", "Mensaje generado automáticamente");
         return cuerpo.getValue();
