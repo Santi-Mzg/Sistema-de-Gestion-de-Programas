@@ -44,12 +44,11 @@ export default function Programas() {
     } });
     const aniosDisponibles = aniosQuery.data ?? [anioActual]
 
-    useEffect(() => {
-      if (aniosQuery.data?.length && !aniosQuery.data.includes(anio)) {
-        setAnio(aniosQuery.data[0])
-        setPage(0)
-      }
-    }, [aniosQuery.data, anio])
+    // La nueva selección pertenece al rango, por lo que el ajuste termina en el siguiente render.
+    if (aniosQuery.data?.length && !aniosQuery.data.includes(anio)) {
+      setAnio(aniosQuery.data[0])
+      setPage(0)
+    }
 
     useEffect(() => {
       const timeout = setTimeout(() => {

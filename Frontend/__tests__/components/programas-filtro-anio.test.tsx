@@ -104,12 +104,36 @@ describe.each(roles)('filtro anual de programas para %s', rol => {
   });
 
   it('actualiza el rango y vuelve al año actual si se elimina el último programa del año seleccionado', async () => {
+    const user = userEvent.setup();
     render(vista()); await screen.findByRole('button', { name: 'Siguiente página' });
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Estado' }), 'APROBADO');
+    await user.type(screen.getByRole('textbox', { name: 'Buscar programas' }), 'Redes');
+    await waitFor(() => expect(ultimaPeticion()?.params.search).toBe('Redes'), { timeout: 2500 });
+    if (rol === 'COORDINACION_COMISION_CURRICULAR') {
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Carrera' }), 'Ingeniería');
+    }
     await aplicarAnio(anioActual - 3);
+    await screen.findByRole('button', { name: 'Siguiente página' });
+    await user.click(screen.getByRole('button', { name: 'Siguiente página' }));
+    await waitFor(() => expect(ultimaPeticion()?.params.page).toBe(1));
     aniosDisponibles = [anioActual];
     await act(async () => { await invalidarConsultasPrograma(client, { departamentoId: 6, programaId: 12 }); });
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Año' })).toHaveValue(String(anioActual)));
     expect(within(screen.getByRole('combobox', { name: 'Año' })).getAllByRole('option')).toHaveLength(1);
+    await waitFor(() => expect(ultimaPeticion()?.params).toEqual(expect.objectContaining({
+      anio: anioActual, page: 0, estado: 'APROBADO', search: 'Redes',
+      ...(rol === 'COORDINACION_COMISION_CURRICULAR' ? { carrera: 'Ingeniería' } : {}),
+    })));
+  });
+
+  it('conserva el año elegido cuando el rango se amplía y sigue incluyéndolo', async () => {
+    render(vista()); await screen.findByRole('button', { name: 'Siguiente página' });
+    await aplicarAnio(anioActual - 1);
+    aniosDisponibles = [...aniosDisponibles, anioActual - 4];
+    await act(async () => { await invalidarConsultasPrograma(client, { departamentoId: 6, programaId: 12 }); });
+    await waitFor(() => expect(within(screen.getByRole('combobox', { name: 'Año' })).getAllByRole('option')).toHaveLength(5));
+    expect(screen.getByRole('combobox', { name: 'Año' })).toHaveValue(String(anioActual - 1));
+    expect(ultimaPeticion()?.params.anio).toBe(anioActual - 1);
   });
 });
 
