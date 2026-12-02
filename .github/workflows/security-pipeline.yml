@@ -4,8 +4,8 @@
 # Execution flow:
 #
 #   secret-detection (gate: blocks if secrets are detected)
-#   ├── test-backend  (gate: all backend tests must pass)
-#   ├── test-frontend (gate: all frontend tests must pass)
+#   ├── test-backend  (gate: isolated H2/PostgreSQL tests and production JAR)
+#   ├── test-frontend (gate: types, lint baseline, tests and production build)
 #   ├── sca-backend   (gate: blocks on CRITICAL)
 #   ├── sca-frontend  (gate: blocks on HIGH+ production vulnerabilities)
 #   ├── sast          (informational findings; analysis job must complete)
@@ -34,9 +34,9 @@
 
 on:
   push:
-    branches: [main]
+    branches: [main, spring-boot-4-migration]
   pull_request:
-    branches: [main]
+    branches: [main, spring-boot-4-migration]
 
 permissions:
   contents: read
@@ -76,14 +76,30 @@ jobs:
   # ═══════════════════════════════════════════════════════════════════════════
   # JOB 2a ─ Backend Tests — GATE
   #
-  # Runs the complete Maven test suite.
-  # Any failing test blocks DAST.
+  # Runs the ordinary Maven test suite and packages the application with profile ci.
+  # Persistent local data launchers are excluded; tests use H2/PostgreSQL and mocks.
+  # A failing test or build blocks DAST.
   # ═══════════════════════════════════════════════════════════════════════════
   test-backend:
     name: "2a · Backend Tests"
     needs: secret-detection
     runs-on: ubuntu-latest
     timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: silabus_m1
+          POSTGRES_USER: silabus_m1
+          POSTGRES_PASSWORD: silabus_m1_test_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U silabus_m1 -d silabus_m1"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
 
     steps:
       - uses: actions/checkout@v4
@@ -95,19 +111,42 @@ jobs:
           distribution: temurin
           cache: maven
 
-      - name: Run backend tests
+      - name: Test and package backend (isolated H2 and mocks)
         working-directory: Backend
         run: |
           chmod +x ./mvnw
-          ./mvnw test --no-transfer-progress
+          ./mvnw -Pci clean verify --no-transfer-progress
+
+      - name: Mark disposable PostgreSQL for verification
+        run: >-
+          docker exec '${{ job.services.postgres.id }}'
+          psql -U silabus_m1 -d silabus_m1 -v ON_ERROR_STOP=1
+          -c "COMMENT ON DATABASE silabus_m1 IS 'silabus-m1-disposable'"
+
+      - name: Verify backend against disposable PostgreSQL
+        working-directory: Backend
+        run: >-
+          ./mvnw -Pci test --no-transfer-progress
+          -Dsilabus.test.postgres.port=5432
+          -Dsilabus.test.reportsDirectory=target/surefire-postgres-reports
+
+      - name: Upload backend test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-reports
+          path: |
+            Backend/target/surefire-reports/
+            Backend/target/surefire-postgres-reports/
+          if-no-files-found: warn
 
 
   # ═══════════════════════════════════════════════════════════════════════════
   # JOB 2b ─ Frontend Tests — GATE
   #
-  # Installs dependencies from package-lock.json and runs the complete
-  # Vitest test suite in non-interactive CI mode.
-  # Any failing test blocks DAST.
+  # Installs dependencies from package-lock.json, then runs
+  # type checking, lint against the reviewed baseline, the complete Vitest suite
+  # and a production build. Any failing check blocks DAST.
   # ═══════════════════════════════════════════════════════════════════════════
   test-frontend:
     name: "2b · Frontend Tests (Vitest)"
@@ -129,9 +168,24 @@ jobs:
         working-directory: Frontend
         run: npm ci
 
+      - name: Check frontend types
+        working-directory: Frontend
+        run: npm run typecheck
+
+      - name: Lint frontend
+        working-directory: Frontend
+        run: npm run lint:ci
+
       - name: Run frontend tests
         working-directory: Frontend
-        run: npx vitest run --passWithNoTests
+        run: npm test
+
+      - name: Build frontend for production
+        working-directory: Frontend
+        env:
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:8080
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: npm run build
 
 
   # ═══════════════════════════════════════════════════════════════════════════
@@ -162,8 +216,10 @@ jobs:
       - name: Trivy Scan
         uses: aquasecurity/trivy-action@v0.36.0
         with:
+          version: v0.76.2
           scan-type: fs
           scan-ref: Backend/
+          skip-dirs: Backend/target
           scanners: vuln
           format: json
           output: trivy-backend-report.json

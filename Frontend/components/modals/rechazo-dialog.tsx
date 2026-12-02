@@ -13,39 +13,47 @@ import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { useRole } from "@/context/role-context"
-import { UsuarioDepartamentoDTORolesItem } from "@/app/api/generated/model"
+import { Rol } from "@/app/api/generated/model"
 
 interface RechazDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onConfirm: (destino: UsuarioDepartamentoDTORolesItem, justificacion: string) => void
+  onConfirm: (destino: Rol, justificacion: string) => void
+  destinos?: Rol[]
   isLoading?: boolean
 }
 
-export function RechazoDialog({ open, onOpenChange, onConfirm, isLoading }: RechazDialogProps) {
+export function RechazoDialog({ open, onOpenChange, onConfirm, isLoading, destinos }: RechazDialogProps) {
   const { activeRole } = useRole()
   const [step, setStep] = useState<"destino" | "justificacion">("destino")
-  const [selectedDestino, setSelectedDestino] = useState<UsuarioDepartamentoDTORolesItem>("ADMINISTRACION")
+  const [selectedDestino, setSelectedDestino] = useState<Rol>("ADMINISTRACION")
   const [justificacion, setJustificacion] = useState("")
+  const [previousOpen, setPreviousOpen] = useState(open)
+
+  // Una nueva apertura inicia otro intento; confirmar o recibir un error conserva el actual.
+  if (previousOpen !== open) {
+    setPreviousOpen(open)
+    if (open) {
+      setStep("destino")
+      setSelectedDestino(destinos?.[0] ?? "ADMINISTRACION")
+      setJustificacion("")
+    }
+  }
 
   const handleNextStep = () => {
-    setStep("justificacion")
+    if (!isLoading) setStep("justificacion")
   }
 
   const handleConfirm = () => {
-    onConfirm(selectedDestino, justificacion)
-    setStep("destino")
-    setJustificacion("")
+    if (!isLoading && justificacion.trim()) onConfirm(selectedDestino, justificacion)
   }
 
   const handleCancel = () => {
-    onOpenChange(false)
-    setStep("destino")
-    setJustificacion("")
+    if (!isLoading) onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={value => { if (!isLoading) onOpenChange(value) }}>
       <DialogContent className="sm:max-w-md">
         {step === "destino" ? (
           <>
@@ -55,43 +63,20 @@ export function RechazoDialog({ open, onOpenChange, onConfirm, isLoading }: Rech
             </DialogHeader>
 
             <div className="space-y-3">
-              <label className="flex items-center gap-3 p-4 border border-border rounded-lg cursor-pointer hover:bg-primary/5 transition">
-                <input
-                  type="radio"
-                  name="destino"
-                  value="ADMINISTRACION"
-                  checked={selectedDestino === "ADMINISTRACION"}
-                  onChange={(e) => setSelectedDestino(e.target.value as UsuarioDepartamentoDTORolesItem)}
-                  className="w-4 h-4"
-                />
-                <div>
-                  <p className="font-semibold text-foreground">Administración</p>
-                  <p className="text-sm text-muted-foreground">Enviar para revisión administrativa</p>
-                </div>
-              </label>
-              {!(activeRole === "DOCENTE") && 
-                <label className="flex items-center gap-3 p-4 border border-border rounded-lg cursor-pointer hover:bg-primary/5 transition">
-                  <input
-                    type="radio"
-                    name="destino"
-                    value="DOCENTE"
-                    checked={selectedDestino === "DOCENTE"}
-                    onChange={(e) => setSelectedDestino(e.target.value as UsuarioDepartamentoDTORolesItem)}
-                    className="w-4 h-4"
-                  />
-                  <div>
-                    <p className="font-semibold text-foreground">Docente Responsable</p>
-                    <p className="text-sm text-muted-foreground">Devolver al docente para correcciones</p>
-                  </div>
+              {(destinos ?? (activeRole === 'DOCENTE' ? ['ADMINISTRACION', 'SECRETARIA'] : ['ADMINISTRACION', 'SECRETARIA', 'DOCENTE'])).map(destino => (
+                <label key={destino} className="flex items-center gap-3 p-4 border border-border rounded-lg cursor-pointer hover:bg-primary/5">
+                  <input type="radio" name="destino" value={destino} checked={selectedDestino === destino} disabled={isLoading}
+                    onChange={() => setSelectedDestino(destino as Rol)} />
+                  <span className="font-semibold">{destino === 'ADMINISTRACION' ? 'Administración' : destino === 'SECRETARIA' ? 'Secretaría inicial' : 'Docente responsable'}</span>
                 </label>
-              }
+              ))}
             </div>
 
             <DialogFooter className="gap-3">
-              <Button type="button" variant="outline" onClick={handleCancel}>
+              <Button type="button" variant="outline" onClick={handleCancel} disabled={isLoading}>
                 Cancelar
               </Button>
-              <Button type="button" onClick={handleNextStep} className="bg-primary hover:bg-primary/90">
+              <Button type="button" onClick={handleNextStep} disabled={isLoading} className="bg-primary hover:bg-primary/90">
                 Siguiente
               </Button>
             </DialogFooter>
@@ -99,7 +84,7 @@ export function RechazoDialog({ open, onOpenChange, onConfirm, isLoading }: Rech
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>Justificación del Rechazo</DialogTitle>
+              <DialogTitle>Justificación del rechazo</DialogTitle>
               <DialogDescription>Ingresa una justificación detallada para el rechazo</DialogDescription>
             </DialogHeader>
 
@@ -108,7 +93,7 @@ export function RechazoDialog({ open, onOpenChange, onConfirm, isLoading }: Rech
                 <p className="text-sm font-medium text-foreground">
                   Destinatario:{" "}
                   <span className="font-semibold">
-                    {selectedDestino === "ADMINISTRACION" ? "Administración" : "Docente Responsable"}
+                    {selectedDestino === "ADMINISTRACION" ? "Administración" : selectedDestino === "SECRETARIA" ? "Secretaría inicial" : "Docente responsable"}
                   </span>
                 </p>
               </div>
@@ -120,6 +105,7 @@ export function RechazoDialog({ open, onOpenChange, onConfirm, isLoading }: Rech
                 <Textarea
                   id="justificacion"
                   value={justificacion}
+                  disabled={isLoading}
                   onChange={(e) => setJustificacion(e.target.value)}
                   placeholder="Describe los motivos del rechazo y qué debe corregirse..."
                   className="border-border focus:border-primary min-h-24 resize-none"
@@ -128,10 +114,10 @@ export function RechazoDialog({ open, onOpenChange, onConfirm, isLoading }: Rech
             </div>
 
             <DialogFooter className="gap-3">
-              <Button type="button" variant="outline" onClick={() => setStep("destino")}>
+              <Button type="button" variant="outline" onClick={() => setStep("destino")} disabled={isLoading}>
                 Atrás
               </Button>
-              <Button type="button" onClick={handleCancel} variant="outline">
+              <Button type="button" onClick={handleCancel} variant="outline" disabled={isLoading}>
                 Cancelar
               </Button>
               <Button

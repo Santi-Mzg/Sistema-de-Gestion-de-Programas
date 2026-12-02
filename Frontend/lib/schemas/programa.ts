@@ -1,8 +1,9 @@
 import { z } from "zod"
 
 const numeroRequerido = (message: string) =>
-  z.preprocess(
-    (value) => {
+  // Los controles numéricos entregan números (incluido NaN) o un valor aún sin completar.
+  z.preprocess<number | undefined, z.ZodNumber, number | undefined>(
+    (value: unknown) => {
       if (
         value === undefined ||
         value === null ||
@@ -16,8 +17,7 @@ const numeroRequerido = (message: string) =>
     },
     z
       .number({
-        required_error: message,
-        invalid_type_error: message,
+          error: message
       })
       .int(message)
       .positive(message)
@@ -25,11 +25,11 @@ const numeroRequerido = (message: string) =>
 
   const textoRequerido = (mensaje: string) =>
     z.string({
-      required_error: mensaje,
+      error: mensaje,
     })
     .trim()
     .min(1, mensaje);
-    
+
 
 export const programaCarreraSchema = z.object({
   key: z.string().optional(),
@@ -56,45 +56,40 @@ export const programaCarreraSchema = z.object({
     .trim()
     .optional(),
 
-  contenidosMinimos: z
-    .string()
-    .trim()
-    .min(1, "Los contenidos mínimos son obligatorios."),
+
 })
 
-export type ProgramaCarreraFormData = z.infer<typeof programaCarreraSchema>;
-
-
 export const programaAdminSchema = z.object({
+  contenidosMinimos: z.string().optional(),
   materiaId: z
     .number({
-      required_error: "Debe seleccionar una materia.",
-      invalid_type_error: "Debe seleccionar una materia.",
+      error: "Debe seleccionar una materia.",
     })
     .min(1, "Debe seleccionar una materia."),
 
-  profesorResponsableId: z
+  docenteResponsableId: z
     .number({
-      required_error: "Debe seleccionar un docente responsable.",
-      invalid_type_error: "Debe seleccionar un docente responsable.",
+      error: "Debe seleccionar un docente responsable.",
     })
     .min(1, "Debe seleccionar un docente responsable."),
 
   bloqueMultiple: z
-    .array(programaCarreraSchema)
-    .min(1, "Debe agregar al menos una carrera."),
+    .array(programaCarreraSchema.extend({
+      // Administración consulta estos campos; su completitud se exige en Secretaría inicial.
+      carreraPlanId: z.number().optional(),
+      ubicacionEnPlan: z.string().optional(),
+    }))
+    .default([]),
 
   cantidadSemanas: z
     .number({
-      required_error: "La cantidad de semanas es obligatoria.",
-      invalid_type_error: "La cantidad de semanas es obligatoria.",
+      error: "La cantidad de semanas es obligatoria.",
     })
     .min(1, "Debe ser mayor que 0."),
 
   cargaHorariaSemanal: z
     .number({
-      required_error: "La carga horaria semanal es obligatoria.",
-      invalid_type_error: "La carga horaria semanal es obligatoria.",
+      error: "La carga horaria semanal es obligatoria.",
     })
     .min(1, "Debe ser mayor que 0."),
 
@@ -104,8 +99,7 @@ export const programaAdminSchema = z.object({
 
   creditos: z
     .number({
-      required_error: "Los créditos son obligatorios.",
-      invalid_type_error: "Los créditos son obligatorios.",
+      error: "Los créditos son obligatorios.",
     })
     .min(1, "Debe ser mayor que 0."),
 
@@ -119,7 +113,15 @@ export const programaAdminSchema = z.object({
 
 });
 
-export type ProgramaAdminFormData = z.infer<typeof programaAdminSchema>;
+export const programaSecretariaInicialSchema = programaAdminSchema.extend({
+  contenidosMinimos: textoRequerido("Los contenidos mínimos son obligatorios"),
+  bloqueMultiple: z.array(programaCarreraSchema).min(1, "Debe agregar al menos una carrera"),
+});
+export type ProgramaSecretariaInicialFormInput = z.input<typeof programaSecretariaInicialSchema>;
+export type ProgramaSecretariaInicialFormData = z.output<typeof programaSecretariaInicialSchema>;
+
+export type ProgramaAdminFormInput = z.input<typeof programaAdminSchema>;
+export type ProgramaAdminFormData = z.output<typeof programaAdminSchema>;
 
 
 export const programaDocenteSchema = z.object({
@@ -140,11 +142,11 @@ export const programaDocenteSchema = z.object({
   ),
 
   metodologia: textoRequerido(
-    "La metodología es obligatoria"
+    "La metodología de enseñanza y actividades de aprendizaje es obligatoria"
   ),
 
   modalidadEvaluacion: textoRequerido(
-    "La modalidad de evaluación es obligatoria"
+    "El sistema de evaluación es obligatorio"
   ),
 
   bibliografia: textoRequerido(
@@ -152,4 +154,5 @@ export const programaDocenteSchema = z.object({
   ),
 });
 
-export type ProgramaDocenteFormData = z.infer<typeof programaDocenteSchema>;
+export type ProgramaDocenteFormInput = z.input<typeof programaDocenteSchema>;
+export type ProgramaDocenteFormData = z.output<typeof programaDocenteSchema>;

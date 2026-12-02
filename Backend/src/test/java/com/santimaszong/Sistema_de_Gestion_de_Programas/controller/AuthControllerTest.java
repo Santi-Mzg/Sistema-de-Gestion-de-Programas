@@ -1,21 +1,18 @@
 package com.santimaszong.Sistema_de_Gestion_de_Programas.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.dto.auth.ForgotPasswordRequest;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.dto.auth.LoginRequest;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.entities.*;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.enums.Rol;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.repositories.*;
-import com.santimaszong.Sistema_de_Gestion_de_Programas.services.email.providers.ResendEmailSender;
-import com.santimaszong.Sistema_de_Gestion_de_Programas.services.ai.formatterAPA.providers.GeminiBibliografiaFormatterService;
+import com.santimaszong.Sistema_de_Gestion_de_Programas.support.IsolatedApplicationTest;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.services.pdf.PdfGeneratorService;
-import com.santimaszong.Sistema_de_Gestion_de_Programas.util.seeder.DatabaseSeeder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
@@ -31,25 +28,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Tests de integración HTTP para AuthController.
  *
  * Cubre: login exitoso, login fallido, /me y forgot-password.
- * Misma estrategia de mocks que ProgramaControllerTest para compartir el contexto de Spring.
+ * Usa el aislamiento común de IsolatedApplicationTest; PDF también se simula en esta clase.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @AutoConfigureMockMvc
 @Transactional
-class AuthControllerTest {
+class AuthControllerTest extends IsolatedApplicationTest {
 
     @Autowired private MockMvc mockMvc;
-    @Autowired private ObjectMapper objectMapper;
+    @Autowired private JsonMapper objectMapper;
     @Autowired private PasswordEncoder passwordEncoder;
 
     @Autowired private UserRepository userRepository;
     @Autowired private DepartamentoRepository deptRepository;
     @Autowired private UsuarioDepartamentoRepository udeRepository;
 
-    @MockBean private ResendEmailSender resendEmailSender;
-    @MockBean private GeminiBibliografiaFormatterService geminiBibliografiaFormatterService;
-    @MockBean private PdfGeneratorService pdfGeneratorService;
-    @MockBean private DatabaseSeeder databaseSeeder;
+    @MockitoBean private PdfGeneratorService pdfGeneratorService;
 
     private static final String TEST_LEGAJO   = "auth-test-user";
     private static final String TEST_PASSWORD = "testpass123";
@@ -102,6 +95,23 @@ class AuthControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").isString())
                 .andExpect(jsonPath("$.token").isNotEmpty());
+    }
+
+    @Test
+    void tokenEmitidoEnLoginAutenticaPorBearerYCookie() throws Exception {
+        var login = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequest(TEST_LEGAJO, TEST_PASSWORD))))
+                .andExpect(status().isOk())
+                .andReturn();
+        String token = objectMapper.readTree(login.getResponse().getContentAsString()).get("token").asText();
+
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.legajo").value(TEST_LEGAJO));
+        mockMvc.perform(get("/api/auth/me").cookie(new jakarta.servlet.http.Cookie("jwt", token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.legajo").value(TEST_LEGAJO));
     }
 
     // ═════════════════════════════════════════════════════════════════════
