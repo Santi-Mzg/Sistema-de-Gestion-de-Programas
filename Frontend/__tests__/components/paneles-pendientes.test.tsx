@@ -43,7 +43,7 @@ describe('paneles departamentales', () => {
   ] as const)('el panel %s muestra la lista de materias sin programa', (rol, Panel) => {
     estado.rol = rol;
     render(<Panel />);
-    expect(screen.getByText('Materias sin programa del año actual')).toBeInTheDocument();
+    expect(screen.getByText('Materias sin programa en el año actual')).toBeInTheDocument();
     expect(estado.materias).toHaveBeenCalledWith(6, { page: 0, size: 5, search: '' }, expect.objectContaining({
       query: expect.objectContaining({ enabled: true, queryKey: expect.arrayContaining([{ rol }]) }),
     }));

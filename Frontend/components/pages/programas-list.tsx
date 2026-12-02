@@ -209,7 +209,7 @@ export function ProgramasList(props: ProgramasListProps) {
                 </span>
               )}
           </div>
-          {activeRole === Rol.ADMINISTRACION && <div className="ml-auto flex shrink-0 justify-end">
+          {!esVistaVersiones && activeRole === Rol.ADMINISTRACION && <div className="ml-auto flex shrink-0 justify-end">
             <Button size="sm" onClick={() => router.push('/programas/crear')}>
               <Plus size={16} />Nuevo programa
             </Button>

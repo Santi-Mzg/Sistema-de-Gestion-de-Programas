@@ -25,7 +25,7 @@ export const ProgramaCarreraBlockFieldCoord = React.memo(function ProgramaCarrer
           </Label>
           <Input
             id={`carrera`}
-            value={block.carreraNombre}
+            value={block.carreraNombre ?? ""}
             className="bg-background border-border"
             disabled
           />
@@ -54,7 +54,7 @@ export const ProgramaCarreraBlockFieldCoord = React.memo(function ProgramaCarrer
           />
           <Input
             id={`ubicacion`}
-            value={block.ubicacionEnPlan}
+            value={block.ubicacionEnPlan ?? ""}
             className="border-border focus:border-primary"
             disabled
           />
@@ -130,7 +130,7 @@ export const ProgramaCarreraBlockFieldCoord = React.memo(function ProgramaCarrer
         />
         <Textarea
           id={`contribucion`}
-          value={block.contribucion}
+          value={block.contribucion ?? ""}
           onChange={(e) => onUpdate({
                     ...block,
                     contribucion: e.target.value,

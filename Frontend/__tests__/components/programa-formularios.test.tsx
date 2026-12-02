@@ -197,14 +197,26 @@ describe('campos y operaciones de cada formulario', () => {
     estado.programa!.bloqueMultiple!.push({
       plan: { id: 9, anio: '2025', version: 1 }, carreraNombre: 'Otra carrera',
       contribucion: 'Contribución del otro plan',
-    });
-    const vista = mostrar(<SyllabusCoordinadorForm id={12} carreraId={8} />);
-    expect(control(vista.container, 'contribucion')).toHaveValue('Contribución de CCC');
-    fireEvent.change(control(vista.container, 'contribucion'), { target: { value: 'Contribución editada' } });
-    vista.rerender(<QueryClientProvider client={client}><SyllabusCoordinadorForm id={12} carreraId={8} /></QueryClientProvider>);
-    expect(control(vista.container, 'contribucion')).toHaveValue('Contribución editada');
-    vista.rerender(<QueryClientProvider client={client}><SyllabusCoordinadorForm id={12} carreraId={9} /></QueryClientProvider>);
-    expect(control(vista.container, 'contribucion')).toHaveValue('Contribución del otro plan');
+    }, { plan: { id: 10, anio: '2024', version: 1 } });
+    const erroresReact = vi.spyOn(console, 'error');
+    try {
+      const vista = mostrar(<SyllabusCoordinadorForm id={12} carreraId={8} />);
+      expect(control(vista.container, 'contribucion')).toHaveValue('Contribución de CCC');
+      expect(control(vista.container, 'ubicacion')).toHaveValue('Primer año');
+      fireEvent.change(control(vista.container, 'contribucion'), { target: { value: 'Contribución editada' } });
+      vista.rerender(<QueryClientProvider client={client}><SyllabusCoordinadorForm id={12} carreraId={8} /></QueryClientProvider>);
+      expect(control(vista.container, 'contribucion')).toHaveValue('Contribución editada');
+      vista.rerender(<QueryClientProvider client={client}><SyllabusCoordinadorForm id={12} carreraId={9} /></QueryClientProvider>);
+      expect(control(vista.container, 'contribucion')).toHaveValue('Contribución del otro plan');
+      expect(control(vista.container, 'ubicacion')).toHaveValue('');
+      vista.rerender(<QueryClientProvider client={client}><SyllabusCoordinadorForm id={12} carreraId={10} /></QueryClientProvider>);
+      expect(control(vista.container, 'carrera')).toHaveValue('');
+      expect(control(vista.container, 'ubicacion')).toHaveValue('');
+      expect(control(vista.container, 'contribucion')).toHaveValue('');
+      expect(erroresReact).not.toHaveBeenCalled();
+    } finally {
+      erroresReact.mockRestore();
+    }
   });
 
   it('Secretaría inicial conserva envío e invalidación al usar el hook generado por Orval', async () => {
@@ -214,7 +226,7 @@ describe('campos y operaciones de cada formulario', () => {
     const { container } = mostrar(<SyllabusSecretariaInicialForm id={12} />);
     await waitFor(() => expect(control(container, 'contenidosMinimos')).toHaveValue('Contenidos existentes'));
     fireEvent.change(control(container, 'contenidosMinimos'), { target: { value: 'Contenidos corregidos con Orval' } });
-    await userEvent.click(screen.getByRole('button', { name: 'Enviar al docente' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cargar programa' }));
     await waitFor(() => expect(request).toHaveBeenCalledWith(expect.objectContaining({
       url: '/api/departamentos/6/programas/12/secretaria-carga', method: 'PATCH',
       data: expect.objectContaining({ contenidosMinimos: 'Contenidos corregidos con Orval' }),
@@ -267,7 +279,7 @@ describe('campos y operaciones de cada formulario', () => {
     expect(control(container, 'cargaSemanal')).toBeEnabled();
     expect(screen.queryByRole('button', { name: 'Agregar carrera' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^(?:✕\s*)?Rechazar$/ })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Enviar a secretaría' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cargar programa' }));
     await waitFor(() => expect(request).toHaveBeenCalledWith(expect.objectContaining({ url: '/api/departamentos/6/programas/12/administrativo-carga', method: 'PATCH' })));
   });
 
@@ -275,7 +287,7 @@ describe('campos y operaciones de cada formulario', () => {
     mostrar(<SyllabusAdministrativoForm id={12} />);
     await userEvent.click(screen.getByRole('combobox', { name: 'Materia' }));
     await userEvent.click(screen.getByRole('option', { name: /Física/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Enviar a secretaría' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cargar programa' }));
     await waitFor(() => expect(request).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ materiaId: 2 }) })));
   });
 
@@ -289,7 +301,7 @@ describe('campos y operaciones de cada formulario', () => {
     expect(screen.getByRole('button', { name: 'Agregar carrera' })).toBeEnabled();
     expect(screen.getByRole('button', { name: /^(?:✕\s*)?Rechazar$/ })).toBeEnabled();
     fireEvent.change(screen.getByLabelText('Contenidos mínimos *'), { target: { value: 'Contenidos corregidos' } });
-    await userEvent.click(screen.getByRole('button', { name: 'Enviar al docente' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cargar programa' }));
     await waitFor(() => expect(request).toHaveBeenCalledWith(expect.objectContaining({ url: '/api/departamentos/6/programas/12/secretaria-carga',
       data: expect.objectContaining({ contenidosMinimos: 'Contenidos corregidos' }) })));
   });
@@ -298,7 +310,7 @@ describe('campos y operaciones de cada formulario', () => {
     estado.rol = 'SECRETARIA'; mostrar(<SyllabusSecretariaInicialForm id={12} />);
     await waitFor(() => expect(screen.getByLabelText('Contenidos mínimos *')).toHaveValue('Contenidos existentes'));
     fireEvent.change(screen.getByLabelText('Contenidos mínimos *'), { target: { value: '' } });
-    await userEvent.click(screen.getByRole('button', { name: 'Enviar al docente' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cargar programa' }));
     expect(await screen.findByText('Los contenidos mínimos son obligatorios')).toBeInTheDocument();
     expect(request).not.toHaveBeenCalled();
   });
@@ -344,7 +356,7 @@ describe('campos y operaciones de cada formulario', () => {
     mostrar(<SyllabusCreationForm />);
     const user = await seleccionarMateriaCreacion();
 
-    await user.click(screen.getByRole('button', { name: 'Enviar a secretaría' }));
+    await user.click(screen.getByRole('button', { name: 'Cargar programa' }));
     expect(await screen.findByText('Debe seleccionar un docente responsable.')).toBeInTheDocument();
     expect(screen.getByText('La cantidad de semanas es obligatoria.')).toBeInTheDocument();
     expect(screen.getByText('La carga horaria semanal es obligatoria.')).toBeInTheDocument();
@@ -356,7 +368,7 @@ describe('campos y operaciones de cada formulario', () => {
     await user.type(screen.getByLabelText('Cantidad de semanas *'), '16');
     await user.type(screen.getByLabelText('Carga horaria semanal *'), '4');
     await user.type(screen.getByLabelText('Créditos *'), '6');
-    await user.click(screen.getByRole('button', { name: 'Enviar a secretaría' }));
+    await user.click(screen.getByRole('button', { name: 'Cargar programa' }));
 
     await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
     expect(request).toHaveBeenCalledWith(expect.objectContaining({
@@ -428,7 +440,7 @@ describe('campos y operaciones de cada formulario', () => {
     expect(control(container, 'contenidosMínimos')).toHaveValue('Contenidos existentes');
     expect(control(container, 'contenidosMínimos')).toHaveAttribute('readonly');
     expect(screen.queryByRole('button', { name: 'Agregar carrera' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Enviar a secretaría' }));
+    await user.click(screen.getByRole('button', { name: 'Cargar programa' }));
     await waitFor(() => expect(request).toHaveBeenCalledWith(expect.objectContaining({ url: '/api/departamentos/6/programas', method: 'POST' })));
   });
 
