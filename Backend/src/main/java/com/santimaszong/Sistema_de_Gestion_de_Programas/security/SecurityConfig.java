@@ -77,6 +77,7 @@ public class SecurityConfig {
                                 "/api/auth/forgot-password",
                                 "/api/auth/set-password",
                                 "/actuator/health",
+                                "/actuator/health/liveness",
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html").permitAll()
