@@ -1,5 +1,7 @@
 "use client"
 
+import { LoadingButton } from "@/components/ui/loading-button";
+
 import type React from "react"
 
 import { useState } from "react"
@@ -157,9 +159,16 @@ export default function ForgotPasswordPage() {
               </div>
 
               {/* Submit Button */}
-              <Button type="submit" className="w-full" disabled={isLoading} size="lg">
-                {isLoading ? "Enviando..." : "Enviar mail de recuperación"}
-              </Button>
+              <LoadingButton
+                type="submit"
+                className="w-full"
+                disabled={isLoading}
+                size="lg"
+                loading={isLoading}
+                loadingText="Enviando..."
+              >
+                Enviar mail de recuperación
+              </LoadingButton>
             </form>
           </CardContent>
         </Card>

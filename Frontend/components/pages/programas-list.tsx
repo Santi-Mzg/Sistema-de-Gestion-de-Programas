@@ -1,4 +1,7 @@
 "use client"
+
+import { LoadingButton } from "@/components/ui/loading-button";
+
 import { invalidarConsultasPrograma } from "@/lib/invalidacion-consultas";
 import {
   useDeletePrograma,
@@ -42,7 +45,6 @@ type ProgramasListProps = {
       onPageChange: (page: number) => void
     }
 )
-
 
 type SortField = "anio" | "nombreMateria" | "estado" | "docenteResponsable" | "nombreDepartamento"
 type SortOrder = "asc" | "desc"
@@ -402,10 +404,17 @@ export function ProgramasList(props: ProgramasListProps) {
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setProgramaAEliminar(null)}
                 disabled={eliminando} className="border-2">Cancelar</Button>
-              <Button type="button" variant="destructive" onClick={handleEliminarConfirm}
-                disabled={eliminando} className="bg-destructive">
-                {eliminando ? "Eliminando..." : "Eliminar programa"}
-              </Button>
+              <LoadingButton
+                type="button"
+                variant="destructive"
+                onClick={handleEliminarConfirm}
+                disabled={eliminando}
+                className="bg-destructive"
+                loading={eliminando}
+                loadingText="Eliminando..."
+              >
+                Eliminar programa
+              </LoadingButton>
             </DialogFooter>
           </DialogContent>
         </Dialog>

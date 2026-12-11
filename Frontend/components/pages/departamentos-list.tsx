@@ -1,4 +1,8 @@
 "use client"
+
+import { EntityListSkeleton } from "@/components/ui/loading-skeletons";
+import { LoadingButton } from "@/components/ui/loading-button";
+
 import { invalidarCambioDepartamento } from "@/lib/invalidacion-consultas";
 
 import { useState, useMemo, useEffect } from "react"
@@ -21,7 +25,6 @@ import { useQueryClient } from "@tanstack/react-query";
 interface DepartamentosListProps {
   departamentos?: DepartamentoResponseDTO[]
 }
-
 
 export function DepartamentosList({ departamentos = [] }: DepartamentosListProps) {
   const { setHeader } = useHeader()
@@ -128,12 +131,7 @@ export function DepartamentosList({ departamentos = [] }: DepartamentosListProps
 
   if (!activeRole) {
     return(
-      <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-yellow-700">Cargando datos de los departamentos...</p>
-        </div>
-      </div>
+      <EntityListSkeleton entity="departamentos" role={activeRole} label="Cargando datos de los departamentos..." />
     )
   }
 
@@ -314,14 +312,16 @@ export function DepartamentosList({ departamentos = [] }: DepartamentosListProps
               >
                 Cancelar
               </Button>
-              <Button
+              <LoadingButton
                 variant="destructive"
                 onClick={handleDeleteConfirm}
                 disabled={isSubmitting}
                 className="bg-destructive"
+                loading={isSubmitting}
+                loadingText="Eliminando..."
               >
-                {isSubmitting ? "Eliminando..." : "Eliminar departamento"}
-              </Button>
+                Eliminar departamento
+              </LoadingButton>
             </DialogFooter>
           </DialogContent>
         </Dialog>

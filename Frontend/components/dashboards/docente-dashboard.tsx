@@ -1,5 +1,7 @@
 "use client";
 
+import { DashboardSkeleton, ProgramListSkeleton } from "@/components/ui/loading-skeletons";
+
 import { AlertCircle, Home, User } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ProgramaResponseReducedDTO } from "@/app/api/generated/model/programaResponseReducedDTO";
@@ -102,23 +104,13 @@ export function DocenteDashboard() {
 
     if (!activeDepartamento || !activeDepartamento.departamentoId || !activeRole) {
       return(
-        <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-            <p className="text-yellow-700">Cargando...</p>
-          </div>  
-        </div>
+        <DashboardSkeleton role={activeRole} label="Cargando..." />
       )
     }
 
-    if (programasQuery.isLoading || dashboardStatsQuery.isLoading) {
+    if (dashboardStatsQuery.isLoading) {
         return (
-            <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-                    <p className="text-muted-foreground">Cargando...</p>
-                </div>
-            </div>
+            <DashboardSkeleton role={activeRole} label="Cargando..." />
         )
     }
 
@@ -150,7 +142,7 @@ export function DocenteDashboard() {
           </CardHeader>
 
           <CardContent>
-            <ProgramasListReduced programas={programas} page={page} pageSize={pageSize} totalPages={totalPages} totalElements={totalElements} onPageChange={setPage} onRowClick={handleNavigate}/>
+            {programasQuery.isLoading ? <ProgramListSkeleton kind="pendientes" role={activeRole} label="Cargando programas pendientes..." rows={2} /> : <ProgramasListReduced programas={programas} page={page} pageSize={pageSize} totalPages={totalPages} totalElements={totalElements} onPageChange={setPage} onRowClick={handleNavigate}/>}
           </CardContent>
         </Card>
       </div>

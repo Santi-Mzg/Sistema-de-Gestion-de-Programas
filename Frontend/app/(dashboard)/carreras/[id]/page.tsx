@@ -1,4 +1,8 @@
 "use client"
+
+import { EntityDetailSkeleton } from "@/components/ui/loading-skeletons";
+import { LoadingButton } from "@/components/ui/loading-button";
+
 import { invalidarEdicionCarrera, invalidarCambioPlan } from "@/lib/invalidacion-consultas";
 
 import type React from "react"
@@ -21,7 +25,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useHeader } from "@/context/header-context"
 import axios from "axios"
-
 
 export default function EditCarreraPage() {
   const { activeRole } = useRole()
@@ -287,24 +290,14 @@ export default function EditCarreraPage() {
 
   if (!activeDepartamento || !activeDepartamento.departamentoId || !activeRole) {
     return(
-      <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-yellow-700">Cargando datos de la carrera...</p>
-        </div>
-      </div>
+      <EntityDetailSkeleton entity="carreras" role={activeRole} label="Cargando datos de la carrera..." />
     )
   }
 
 
   if (carreraQuery.isLoading) {
     return (
-      <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Cargando datos de la carrera...</p>
-        </div>
-      </div>
+      <EntityDetailSkeleton entity="carreras" role={activeRole} label="Cargando datos de la carrera..." />
     )
   }
 
@@ -380,15 +373,16 @@ export default function EditCarreraPage() {
 
                   {(activeRole === 'SYSTEM_ADMIN' || activeRole === 'DIRECCION_ADMINISTRATIVA' || activeRole === 'SECRETARIA' || activeRole === 'ADMINISTRACION') &&
                     <div className="flex gap-3 pt-4 border-t-2 border-border">
-                      <Button
+                      <LoadingButton
                         type="button"
                         onClick={handleSubmit}
                         disabled={isPendingDpto || !formData.nombre}
                         className="flex-1 bg-primary hover:bg-primary/90"
+                        loading={isPendingDpto}
+                        loadingText="Guardando..."
                       >
-                        <Save size={18} className="mr-2" />
-                        {isPendingDpto ? "Guardando..." : "Guardar datos"}
-                      </Button>
+                        <Save size={18} className="mr-2" />Guardar datos
+                      </LoadingButton>
                     </div>
                   }
                 </form>
@@ -464,14 +458,16 @@ export default function EditCarreraPage() {
                         </div>
                       </div>
                       <div className="flex gap-3">
-                        <Button
+                        <LoadingButton
                           type="button"
                           onClick={handleSubmit}
                           disabled={isCreatingPlan || !newPlanData.anio}
                           className="flex-1 bg-primary hover:bg-primary/90"
+                          loading={isCreatingPlan}
+                          loadingText="Creando..."
                         >
-                          {isCreatingPlan ? "Creando..." : "Crear plan"}
-                        </Button>
+                          Crear plan
+                        </LoadingButton>
                         <Button
                           type="button"
                           variant="outline"
@@ -565,14 +561,15 @@ export default function EditCarreraPage() {
                     </div>
 
                     {(activeRole === 'SYSTEM_ADMIN' || activeRole === 'DIRECCION_ADMINISTRATIVA' || activeRole === 'SECRETARIA') && (
-                      <Button
+                      <LoadingButton
                         onClick={() => setDirectorDialogOpen(true)}
                         className="w-full bg-primary hover:bg-primary/90 py-6 text-base font-semibold"
                         disabled={isPending}
+                        loading={isPending}
+                        loadingText="Asignando..."
                       >
-                        <User size={18} className="mr-2" />
-                        {isPending ? "Asignando..." : "Cambiar comisión"}
-                      </Button>
+                        <User size={18} className="mr-2" />Cambiar comisión
+                      </LoadingButton>
                     )}
                   </div>
                 ) : (
@@ -582,14 +579,15 @@ export default function EditCarreraPage() {
                       <p className="text-sm text-muted-foreground">No hay comisión asignada</p>
                     </div>
                     {(activeRole === 'SYSTEM_ADMIN' || activeRole === 'DIRECCION_ADMINISTRATIVA' || activeRole === 'SECRETARIA' || activeRole === 'ADMINISTRACION') && (
-                      <Button
+                      <LoadingButton
                         onClick={() => setDirectorDialogOpen(true)}
                         className="w-full bg-primary hover:bg-primary/90 py-6 text-base font-semibold"
                         disabled={isPending}
+                        loading={isPending}
+                        loadingText="Asignando..."
                       >
-                        <User size={18} className="mr-2" />
-                        {isPending ? "Asignando..." : "Asignar comisión"}
-                      </Button>
+                        <User size={18} className="mr-2" />Asignar comisión
+                      </LoadingButton>
                     )}
                   </div>
                 )}
@@ -637,13 +635,15 @@ export default function EditCarreraPage() {
             <Button variant="outline" onClick={() => setDeletePlanId(null)}>
               Cancelar
             </Button>
-            <Button 
-              variant="destructive" 
+            <LoadingButton
+              variant="destructive"
               disabled={isDeletingPlan}
               onClick={() => deletePlan({ id: deletePlanId! })}
+              loading={isDeletingPlan}
+              loadingText="Eliminando..."
             >
-              {isDeletingPlan ? "Eliminando..." : "Eliminar plan"}
-            </Button>
+              Eliminar plan
+            </LoadingButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>

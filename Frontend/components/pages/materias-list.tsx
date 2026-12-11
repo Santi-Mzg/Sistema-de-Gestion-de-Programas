@@ -1,4 +1,8 @@
 "use client"
+
+import { EntityListSkeleton } from "@/components/ui/loading-skeletons";
+import { LoadingButton } from "@/components/ui/loading-button";
+
 import { invalidarCambioMateria } from "@/lib/invalidacion-consultas";
 
 import { useState, useMemo, useEffect } from "react"
@@ -28,7 +32,6 @@ interface MateriasListProps {
   totalElements: number
   onPageChange: (page: number) => void
 }
-
 
 type SortField = "nombre" | "codigo" | "area"
 type SortOrder = "asc" | "desc"
@@ -159,12 +162,7 @@ export function MateriasList({
 
     if (!activeRole) {
       return(
-        <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-            <p className="text-yellow-700">Cargando datos de las materias...</p>
-          </div>
-        </div>
+        <EntityListSkeleton entity="materias" role={activeRole} label="Cargando datos de las materias..." />
       )
     }
 
@@ -343,14 +341,16 @@ export function MateriasList({
             >
               Cancelar
             </Button>
-            <Button
+            <LoadingButton
               variant="destructive"
               onClick={handleDeleteConfirm}
               disabled={isSubmitting}
               className="bg-destructive"
+              loading={isSubmitting}
+              loadingText="Eliminando..."
             >
-              {isSubmitting ? "Eliminando..." : "Eliminar materia"}
-            </Button>
+              Eliminar materia
+            </LoadingButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>

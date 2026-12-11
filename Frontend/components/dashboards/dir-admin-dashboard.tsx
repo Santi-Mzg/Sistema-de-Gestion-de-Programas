@@ -1,5 +1,7 @@
 "use client"
 
+import { DashboardSkeleton } from "@/components/ui/loading-skeletons";
+
 import { useRole } from "@/context/role-context";
 import { useDept } from "@/context/dept-context";
 import { useEffect } from "react";
@@ -10,7 +12,6 @@ import { getGetDashboardResumenQueryKey, useGetDashboardResumen } from "@/app/ap
 import { Rol } from "@/app/api/generated/model";
 import { DashboardStats } from "../ui/cardsStatsDirAdmin";
 import { MateriasSinProgramaCard } from "../pages/materias-sin-programa-card";
-
 
 export function DirAdminDashboard() {
     const { activeDepartamento } = useDept();
@@ -55,23 +56,13 @@ export function DirAdminDashboard() {
 
     if (!activeDepartamento || !activeDepartamento.departamentoId || !activeRole) {
       return(
-        <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-            <p className="text-yellow-700">Cargando datos de los programas...</p>
-          </div>  
-        </div>
+        <DashboardSkeleton role={activeRole} label="Cargando datos de los programas..." />
       )
     }
 
     if (dashboardStatsQuery.isLoading) {
         return (
-            <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-                    <p className="text-muted-foreground">Cargando...</p>
-                </div>
-            </div>
+            <DashboardSkeleton role={activeRole} label="Cargando..." />
         )
     }
 

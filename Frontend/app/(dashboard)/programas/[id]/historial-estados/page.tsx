@@ -1,5 +1,7 @@
 "use client"
 
+import { TimelineSkeleton } from "@/components/ui/loading-skeletons";
+
 import { getGetProgramaQueryKey } from "@/app/api/generated/client";
 import { useGetPrograma } from "@/app/api/generated/client";
 import { ProgramaResponseDTO } from "@/app/api/generated/model/programaResponseDTO";
@@ -10,8 +12,6 @@ import { cn, getProgramStateLabel, getProgramStateStyles } from "@/lib/utils";
 import { AlertCircle, History } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useEffect } from "react";
-
-  
 
 export default function HistorialEstado() {
   const { activeRole } = useRole()
@@ -47,12 +47,7 @@ export default function HistorialEstado() {
 
   if (!activeRole || programaQuery.isLoading) {
     return(
-      <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Cargando historial de estados...</p>
-        </div>
-      </div>
+      <TimelineSkeleton  label="Cargando historial de estados..." />
     )
   }
 

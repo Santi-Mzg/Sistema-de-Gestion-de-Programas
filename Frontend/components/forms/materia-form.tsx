@@ -1,4 +1,8 @@
 "use client"
+
+import { EntityCreateSkeleton } from "@/components/ui/loading-skeletons";
+import { LoadingButton } from "@/components/ui/loading-button";
+
 import { invalidarCambioMateria } from "@/lib/invalidacion-consultas";
 
 import type React from "react"
@@ -22,7 +26,6 @@ import { useHeader } from "@/context/header-context"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { CreateMateriaFormData, createMateriaSchema } from "@/lib/schemas/materia"
-
 
 export function MateriaForm() {
   const router = useRouter();
@@ -119,23 +122,13 @@ export function MateriaForm() {
   
   if (!activeDepartamento || !activeDepartamento.departamentoId) {
     return(
-      <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-yellow-700">Cargando...</p>
-        </div>
-      </div>
+      <EntityCreateSkeleton entity="materias" label="Cargando..." />
     )
   }
 
   if (areasQuery.isLoading) {
       return (
-        <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-            <div className="text-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-                <p className="text-muted-foreground">Cargando áreas para la materias...</p>
-            </div>
-        </div>
+        <EntityCreateSkeleton entity="materias" label="Cargando áreas disponibles..." />
       )
   }
 
@@ -234,9 +227,15 @@ export function MateriaForm() {
         </div>
 
         <div className="flex flex-col sm:flex-row gap-3 pt-4">
-          <Button type="submit" disabled={isPending} className="flex-1 bg-primary hover:bg-primary/90">
-            {isPending ? "Creando..." : "Crear"}
-          </Button>
+          <LoadingButton
+            type="submit"
+            disabled={isPending}
+            className="flex-1 bg-primary hover:bg-primary/90"
+            loading={isPending}
+            loadingText="Creando..."
+          >
+            Crear
+          </LoadingButton>
         </div>
       </div>
     </form>

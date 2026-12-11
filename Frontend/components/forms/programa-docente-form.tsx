@@ -1,4 +1,8 @@
 "use client"
+
+import { ProgramFormSkeleton } from "@/components/ui/loading-skeletons";
+import { LoadingButton } from "@/components/ui/loading-button";
+
 import { invalidarConsultasPrograma } from "@/lib/invalidacion-consultas";
 
 import { useEffect, useState } from "react"
@@ -29,7 +33,6 @@ import { LabelWithTooltip } from "../ui/label-with-tooltip"
 interface SyllabusFormProps {
   id: number,
 }
-
 
 export function SyllabusDocenteForm({ id }: SyllabusFormProps) {
   const { activeDepartamento } = useDept();
@@ -348,12 +351,7 @@ export function SyllabusDocenteForm({ id }: SyllabusFormProps) {
 
   if (programaQuery.isLoading) {
     return (
-      <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Cargando datos del programa...</p>
-        </div>
-      </div>
+      <ProgramFormSkeleton kind="docente" label="Cargando datos del programa..." />
     )
   }
 
@@ -728,16 +726,17 @@ export function SyllabusDocenteForm({ id }: SyllabusFormProps) {
                   </>
                 }
               />
-              <Button
+              <LoadingButton
                 type="button"
                 onClick={handleFormatoAPA}
                 disabled={isPendingFormatoAPA || !getValues('bibliografia')?.trim()}
                 className="flex bg-primary hover:bg-accent text-primary-foreground font-medium"
                 title="Formatear bibliografía al estilo APA con AI"
+                loading={isPendingFormatoAPA}
+                loadingText="Formateando..."
               >
-                <Sparkles size={18} />
-                {isPendingFormatoAPA ? "Formateando..." : "Formatear"}
-              </Button>
+                <Sparkles size={18} />Formatear
+              </LoadingButton>
             </div>
             <Textarea
               id="bibliografia"
@@ -761,14 +760,16 @@ export function SyllabusDocenteForm({ id }: SyllabusFormProps) {
 
         {/* Action Buttons */}
         <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-border">
-          <Button
+          <LoadingButton
             type="button"
             onClick={handleSubmit(onSubmit)}
             disabled={isPendingDocente || isPendingFormatoAPA || isPendingEstado}
             className="flex-1 bg-primary hover:bg-accent text-primary-foreground font-medium"
+            loading={isPendingDocente}
+            loadingText="Cargando..."
           >
-            {isPendingDocente ? "Cargando..." : "Cargar programa"}
-          </Button>
+            Cargar programa
+          </LoadingButton>
           {
             <Button
               type="button"

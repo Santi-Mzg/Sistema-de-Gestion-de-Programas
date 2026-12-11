@@ -1,4 +1,8 @@
 "use client"
+
+import { EntityDetailSkeleton } from "@/components/ui/loading-skeletons";
+import { LoadingButton } from "@/components/ui/loading-button";
+
 import { invalidarCambioUsuario } from "@/lib/invalidacion-consultas";
 
 import type React from "react"
@@ -18,19 +22,13 @@ import { toast } from "@/hooks/use-toast"
 import axios from "axios"
 import { useQueryClient } from "@tanstack/react-query";
 
-
 export default function EditUserPage() {
   const { activeDepartamento } = useDept()
   
 
   if (!activeDepartamento || !activeDepartamento.departamentoId) {
     return(
-      <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-yellow-700">Cargando departamento...</p>
-        </div>
-      </div>
+      <EntityDetailSkeleton entity="usuarios" label="Cargando departamento..." />
     )
   }
 
@@ -150,12 +148,7 @@ function EditUserEditor({ activeDepartamento }: { activeDepartamento: UsuarioDep
 
   if (userQuery.isLoading) {
     return (
-      <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Cargando datos del usuario...</p>
-        </div>
-      </div>
+      <EntityDetailSkeleton entity="usuarios" label="Cargando datos del usuario..." />
     )
   }
 
@@ -270,15 +263,16 @@ function EditUserEditor({ activeDepartamento }: { activeDepartamento: UsuarioDep
                     >
                       Cancelar
                     </Button>
-                    <Button
+                    <LoadingButton
                       type="button"
                       onClick={handleSubmit}
                       disabled={isPending || !formData.nombre}
                       className="flex-1 bg-primary hover:bg-primary/90"
+                      loading={isPending}
+                      loadingText="Guardando..."
                     >
-                      <Save size={18} className="mr-2" />
-                      {isPending ? "Guardando..." : "Guardar cambios"}
-                    </Button>
+                      <Save size={18} className="mr-2" />Guardar cambios
+                    </LoadingButton>
                   </div>
                 </form>
               </CardContent>

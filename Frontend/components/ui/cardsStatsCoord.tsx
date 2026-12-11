@@ -1,6 +1,7 @@
 "use client"
 
 import { etapasDashboard } from "@/lib/etapas-dashboard"
+import { OptionsSkeleton } from "@/components/ui/loading-skeletons";
 
 import {
   Users,
@@ -74,7 +75,7 @@ export function DashboardStats( {
 
         <CardContent className="pt-2">
           {cargandoCarreras ? (
-            <p role="status" className="text-sm text-muted-foreground">Cargando carreras asignadas...</p>
+            <OptionsSkeleton kind="carreras" label="Cargando carreras asignadas..." />
           ) : errorCarreras ? (
             <p role="alert" className="text-sm text-destructive">
               No se pudieron cargar las carreras asignadas. <Link href="/carreras" className="underline">Ver mis carreras</Link>

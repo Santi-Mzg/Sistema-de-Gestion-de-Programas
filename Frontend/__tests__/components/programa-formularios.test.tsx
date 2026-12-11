@@ -12,6 +12,8 @@ import { SyllabusDocenteForm } from '@/components/forms/programa-docente-form';
 import { SyllabusCoordinadorForm } from '@/components/forms/programa-coordinador-form';
 import { customInstance } from '@/app/api/custom-instance';
 import { getListMateriasSinProgramaQueryKey } from '@/app/api/generated/client';
+import { ProgramFormSkeleton } from '@/components/ui/loading-skeletons';
+import type { ProgramFormKind } from '@/components/loading/program-skeletons';
 
 const estado = vi.hoisted(() => ({
   rol: 'ADMINISTRACION', programa: undefined as ProgramaResponseDTO | undefined,
@@ -91,6 +93,31 @@ const actoresRechazo = [
   { nombre: 'Área', rol: 'COORDINADOR_AREA', destino: 'Docente responsable', formulario: () => <SyllabusSecretariaForm id={12} /> },
   { nombre: 'Secretaría final', rol: 'SECRETARIA', destino: 'Docente responsable', formulario: () => <SyllabusSecretariaForm id={12} /> },
 ];
+
+describe('correspondencia entre skeleton y formulario cargado', () => {
+  it.each([
+    ...actoresRechazo.map(actor => ({ ...actor, kind: (actor.nombre === 'CCC' ? 'comision' : actor.nombre === 'Docente' ? 'docente' : actor.nombre === 'Secretaría inicial' ? 'secretaria-inicial' : 'revision') as ProgramFormKind })),
+    { nombre: 'Administración', rol: 'ADMINISTRACION', kind: 'administracion' as const, formulario: () => <SyllabusAdministrativoForm id={12} /> },
+  ])('reserva las secciones, campos básicos y contenidos de $nombre', caso => {
+    estado.rol = caso.rol;
+    const loaded = mostrar(caso.formulario());
+    const skeleton = render(<ProgramFormSkeleton kind={caso.kind} careerBlocks={estado.programa?.bloqueMultiple?.length} />);
+    const sections = loaded.container.querySelectorAll('form > div.border-l-4');
+    const placeholders = skeleton.container.querySelectorAll('[data-layout] > div.border-l-4');
+    expect(placeholders).toHaveLength(sections.length);
+    const basicGrids = Array.from(sections[0].querySelectorAll('.grid')).map(grid => grid.children.length);
+    const placeholderGrids = Array.from(placeholders[0].querySelectorAll('.grid')).map(grid => grid.children.length);
+    expect(placeholderGrids).toEqual(basicGrids);
+    expect(placeholders[0].querySelectorAll('[data-slot="field-skeleton"]')).toHaveLength(sections[0].querySelectorAll('input, [role="combobox"]').length);
+    const texts = sections[3].querySelectorAll('textarea');
+    const textPlaceholders = placeholders[3].querySelectorAll('[data-slot="field-skeleton"]');
+    expect(textPlaceholders).toHaveLength(texts.length);
+    texts.forEach((text, index) => {
+      const minimumHeight = text.className.match(/\bmin-h-(\d+)\b/)?.[1];
+      expect(textPlaceholders[index].children[1]).toHaveClass(`h-${minimumHeight}`);
+    });
+  });
+});
 
 async function completarRechazo(caso: typeof actoresRechazo[number], guardarCambios?: boolean) {
   estado.rol = caso.rol;

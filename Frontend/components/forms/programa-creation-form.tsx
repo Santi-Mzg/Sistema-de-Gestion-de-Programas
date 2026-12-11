@@ -1,4 +1,8 @@
 "use client"
+
+import { ProgramFormSkeleton } from "@/components/ui/loading-skeletons";
+import { LoadingButton } from "@/components/ui/loading-button";
+
 import { invalidarConsultasPrograma } from "@/lib/invalidacion-consultas";
 import {
   getGetDraftQueryKey,
@@ -35,7 +39,6 @@ import { toast } from "@/hooks/use-toast"
 import { useQueryClient } from "@tanstack/react-query";
 import { useRole } from "@/context/role-context"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog"
-import LoadingOverlay from "../ui/loading-overlay"
 import { ProgramaAnioExistenteDialog } from "../modals/programa-anio-existente-dialog"
 import {
   Command,
@@ -590,23 +593,13 @@ export function SyllabusCreationForm({ materiaIdInicial }: SyllabusCreationFormP
 
     if (!activeDepartamento || !activeDepartamento.departamentoId) {
       return(
-        <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-            <p className="text-yellow-700">Cargando...</p>
-          </div>
-        </div>
+        <ProgramFormSkeleton kind="creacion" careerBlocks={bloqueMultiple?.length} label="Cargando..." />
       )
     }
 
     if (materiasQuery.isLoading) {
         return (
-          <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-              <div className="text-center">
-                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-                  <p className="text-muted-foreground">Cargando materias disponibles...</p>
-              </div>
-          </div>
+          <ProgramFormSkeleton kind="creacion" careerBlocks={bloqueMultiple?.length} label="Cargando materias disponibles..." />
         )
     }
 
@@ -638,12 +631,7 @@ export function SyllabusCreationForm({ materiaIdInicial }: SyllabusCreationFormP
 
     if (carrerasQuery.isLoading) {
       return (
-        <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-            <div className="text-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-                <p className="text-muted-foreground">Cargando carreras disponibles...</p>
-            </div>
-        </div>
+        <ProgramFormSkeleton kind="creacion" careerBlocks={bloqueMultiple?.length} label="Cargando carreras disponibles..." />
       )
     }
 
@@ -671,12 +659,7 @@ export function SyllabusCreationForm({ materiaIdInicial }: SyllabusCreationFormP
 
     if (docentesQuery.isLoading) {
       return (
-        <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-            <div className="text-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-                <p className="text-muted-foreground">Cargando docentes disponibles...</p>
-            </div>
-        </div>
+        <ProgramFormSkeleton kind="creacion" careerBlocks={bloqueMultiple?.length} label="Cargando docentes disponibles..." />
       )
     }
 
@@ -704,11 +687,7 @@ export function SyllabusCreationForm({ materiaIdInicial }: SyllabusCreationFormP
 
     if (programaVigenteQuery.isLoading) {
       return (
-        <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-            <div className="text-center relative">
-                <LoadingOverlay isLoading={programaVigenteQuery.isLoading} message="Comprobando si hay un programa anterior..." size="md" variant="overlay" />
-            </div>
-        </div>
+        <ProgramFormSkeleton kind="creacion" careerBlocks={bloqueMultiple?.length} label="Comprobando si hay un programa anterior..." />
       )
     }
 
@@ -1177,14 +1156,16 @@ export function SyllabusCreationForm({ materiaIdInicial }: SyllabusCreationFormP
 
         {/* Action Buttons */}
           <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-border">
-            <Button
+            <LoadingButton
               type="button"
               onClick={handleSubmit(onSubmit, onInvalid)}
               disabled={isPending}
               className="flex-1 bg-primary hover:bg-accent text-primary-foreground font-medium"
+              loading={isPending}
+              loadingText="Cargando..."
             >
-              {isPending ? "Cargando..." : "Cargar programa"}
-            </Button>
+              Cargar programa
+            </LoadingButton>
             <Button
               type="button"
               onClick={() => router.back()}

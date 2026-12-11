@@ -1,5 +1,7 @@
 "use client"
 
+import { DashboardSkeleton, ProgramListSkeleton } from "@/components/ui/loading-skeletons";
+
 import { AlertCircle, User, Home } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ProgramaResponseReducedDTO, Rol } from "@/app/api/generated/model";
@@ -14,7 +16,6 @@ import { useHeader } from "@/context/header-context";
 import { DashboardStats } from "../ui/cardsStatsSecretaria";
 import { rutaAccionPrograma } from "@/lib/circuito-programa";
 import { MateriasSinProgramaCard } from "../pages/materias-sin-programa-card";
-
 
 export function SecretarioDashboard() {
     const { activeDepartamento } = useDept();
@@ -106,24 +107,8 @@ export function SecretarioDashboard() {
 
     if (!activeDepartamento || !activeDepartamento.departamentoId || !activeRole) {
       return(
-        <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-            <p className="text-yellow-700">Cargando datos de los programas...</p>
-          </div>  
-        </div>
+        <DashboardSkeleton role={activeRole} label="Cargando datos de los programas..." />
       )
-    }
-
-    if (programasQuery.isLoading) {
-        return (
-            <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-                    <p className="text-muted-foreground">Cargando datos de los programas...</p>
-                </div>
-            </div>
-        )
     }
 
     if (programasQuery.error) {
@@ -139,12 +124,7 @@ export function SecretarioDashboard() {
 
         if (dashboardStatsQuery.isLoading) {
         return (
-            <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-                    <p className="text-muted-foreground">Cargando...</p>
-                </div>
-            </div>
+            <DashboardSkeleton role={activeRole} label="Cargando..." />
         )
     }
 
@@ -177,7 +157,7 @@ export function SecretarioDashboard() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <ProgramasListReduced programas={programas} page={page} pageSize={pageSize} totalPages={totalPages} totalElements={totalElements} onPageChange={setPage} onRowClick={handleNavigate}/>
+              {programasQuery.isLoading ? <ProgramListSkeleton kind="pendientes" role={activeRole} label="Cargando programas pendientes..." rows={2} /> : <ProgramasListReduced programas={programas} page={page} pageSize={pageSize} totalPages={totalPages} totalElements={totalElements} onPageChange={setPage} onRowClick={handleNavigate}/>}
             </CardContent>
           </Card>
           <MateriasSinProgramaCard key={`${activeDepartamento.departamentoId}-${activeRole}`}

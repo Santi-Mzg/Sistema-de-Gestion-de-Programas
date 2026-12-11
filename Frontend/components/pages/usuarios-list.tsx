@@ -1,4 +1,8 @@
 "use client"
+
+import { EntityListSkeleton } from "@/components/ui/loading-skeletons";
+import { LoadingButton } from "@/components/ui/loading-button";
+
 import { invalidarCambioUsuario } from "@/lib/invalidacion-consultas";
 
 import { useState, useMemo, useEffect } from "react"
@@ -20,7 +24,6 @@ import axios from "axios"
 import { useQueryClient } from "@tanstack/react-query";
 import { PageNavigation } from "../nav/page-nav"
 
-
 interface UsuariosListProps {
   usuarios?: UserResponseDTO[]
   page: number
@@ -32,7 +35,6 @@ interface UsuariosListProps {
 
 type SortField = "nombre" | "apellido" | "legajo" | "email"
 type SortOrder = "asc" | "desc"
-
 
 export function UsuariosList({ 
   usuarios = [],
@@ -159,12 +161,7 @@ export function UsuariosList({
 
   if (!activeRole) {
     return(
-      <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-yellow-700">Cargando datos de las áreas...</p>
-        </div>
-      </div>
+      <EntityListSkeleton entity="usuarios" role={activeRole} label="Cargando datos de los usuarios..." />
     )
   }
 
@@ -364,14 +361,16 @@ export function UsuariosList({
             >
               Cancelar
             </Button>
-            <Button
+            <LoadingButton
               variant="destructive"
               onClick={handleDeleteConfirm}
               disabled={isPending}
               className="bg-destructive"
+              loading={isPending}
+              loadingText="Eliminando..."
             >
-              {isPending ? "Eliminando..." : "Eliminar usuario"}
-            </Button>
+              Eliminar usuario
+            </LoadingButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>

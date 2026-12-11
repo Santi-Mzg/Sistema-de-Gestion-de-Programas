@@ -1,5 +1,7 @@
 "use client"
 
+import { DashboardSkeleton, ProgramListSkeleton } from "@/components/ui/loading-skeletons";
+
 import { AlertCircle, User, Home } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { EstadoPrograma, ProgramaResponseDTO, Rol } from "@/app/api/generated/model";
@@ -18,7 +20,6 @@ import { useEffect, useRef, useState } from "react";
 import { useHeader } from "@/context/header-context";
 import { useAuth } from "@/context/auth-context";
 import { DashboardStats } from "../ui/cardsStatsCoord";
-
 
 export function CoordinadorDashboard() {
   const { activeDepartamento } = useDept()
@@ -108,24 +109,8 @@ export function CoordinadorDashboard() {
 
     if (!activeDepartamento || !activeDepartamento.departamentoId || !activeRole) {
       return(
-        <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-            <p className="text-yellow-700">Cargando...</p>
-          </div>  
-        </div>
+        <DashboardSkeleton role={activeRole} label="Cargando..." />
       )
-    }
-
-    if (programasQuery.isLoading) {
-        return (
-            <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-                    <p className="text-muted-foreground">Cargando...</p>
-                </div>
-            </div>
-        )
     }
 
     if (programasQuery.error) {
@@ -141,12 +126,7 @@ export function CoordinadorDashboard() {
 
     if (dashboardStatsQuery.isLoading) {
       return (
-          <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-              <div className="text-center">
-                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-                  <p className="text-muted-foreground">Cargando...</p>
-              </div>
-          </div>
+          <DashboardSkeleton role={activeRole} label="Cargando..." />
       )
     }
 
@@ -183,7 +163,7 @@ export function CoordinadorDashboard() {
             <CardTitle>Programas pendientes</CardTitle>
           </CardHeader>
           <CardContent>
-            <ProgramasListReducedCoord programas={programas} page={page} pageSize={pageSize} totalPages={totalPages} totalElements={totalElements} onPageChange={setPage}/>
+            {programasQuery.isLoading ? <ProgramListSkeleton kind="pendientes-coordinacion" role={activeRole} label="Cargando programas pendientes..." rows={2} /> : <ProgramasListReducedCoord programas={programas} page={page} pageSize={pageSize} totalPages={totalPages} totalElements={totalElements} onPageChange={setPage}/>}
           </CardContent>
         </Card>
       </div>

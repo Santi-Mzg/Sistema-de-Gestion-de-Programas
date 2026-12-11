@@ -1,5 +1,8 @@
 "use client"
 
+import { EntityListSkeleton } from "@/components/ui/loading-skeletons";
+import { RefreshIndicator } from "@/components/ui/loading-spinner";
+
 import {
   getListAreasDepartamentoQueryKey,
   useListAreasDepartamento,
@@ -111,13 +114,9 @@ export default function Areas() {
             </Button>
           }
         </div>
+        <RefreshIndicator active={esCoordinadorArea ? misAreasQuery.isFetching && misAreasQuery.data !== undefined : areasQuery.isFetching && areasQuery.data !== undefined} text="Actualizando áreas..." />
         {!isReady && (
-          <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-            <div className="text-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-              <p className="text-yellow-700">Cargando áreas...</p>
-            </div>
-          </div>
+          <EntityListSkeleton entity="areas" role={activeRole} label="Cargando áreas..." />
         ) || (
           <AreasList
             areas={areas}

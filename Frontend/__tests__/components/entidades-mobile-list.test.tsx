@@ -10,6 +10,8 @@ import { CarrerasList } from '@/components/pages/carreras-list';
 import { MateriasList } from '@/components/pages/materias-list';
 import { UsuariosList } from '@/components/pages/usuarios-list';
 import { customInstance } from '@/app/api/custom-instance';
+import { EntityListSkeleton } from '@/components/ui/loading-skeletons';
+import type { EntityKind } from '@/components/loading/list-skeletons';
 
 const contexto = vi.hoisted(() => ({ rol: 'SYSTEM_ADMIN' as Rol | null, push: vi.fn(), header: { setHeader: vi.fn() } }));
 vi.mock('@/context/role-context', () => ({ useRole: () => ({ activeRole: contexto.rol }) }));
@@ -74,6 +76,22 @@ beforeEach(() => {
 afterEach(() => { cleanup(); client.clear(); vi.restoreAllMocks(); });
 
 describe.each(casos)('lista responsive de $entidad', caso => {
+  it.each(['SYSTEM_ADMIN', 'DOCENTE'] as const)('su skeleton conserva columnas y detalles móviles para %s', rol => {
+    contexto.rol = rol;
+    const entity = ({ 'departamentos': 'departamentos', 'áreas': 'areas', 'carreras': 'carreras', 'materias': 'materias', 'usuarios': 'usuarios' } as Record<string, EntityKind>)[caso.entidad];
+    mobile = false;
+    const loaded = mostrar(caso.vista());
+    const skeleton = render(<EntityListSkeleton entity={entity} role={rol} rows={1} />);
+    expect(skeleton.container.querySelectorAll('thead th')).toHaveLength(loaded.container.querySelectorAll('thead th').length);
+    expect(skeleton.container.querySelectorAll('[data-slot="pagination-skeleton"]')).toHaveLength(caso.paginada ? 2 : 0);
+    cambiarViewport(true);
+    const card = loaded.container.querySelector('article')!;
+    const placeholder = skeleton.container.querySelector('article')!;
+    expect(placeholder.querySelectorAll('dt')).toHaveLength(card.querySelectorAll('dt').length);
+    expect(!!placeholder.querySelector('footer')).toBe(!!card.querySelector('footer'));
+    expect(skeleton.container.querySelectorAll('[data-slot="sort-skeleton"]')).toHaveLength(loaded.container.querySelectorAll('select').length);
+  });
+
   it.each([true, false])('presenta una sola vista y conserva navegación con móvil=%s', async esMobile => {
     mobile = esMobile; mostrar(caso.vista());
     const fila = filaActual();

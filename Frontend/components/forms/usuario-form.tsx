@@ -1,7 +1,10 @@
 "use client"
+
+import { EntityCreateSkeleton } from "@/components/ui/loading-skeletons";
+import { LoadingButton } from "@/components/ui/loading-button";
+
 import { invalidarCambioUsuario } from "@/lib/invalidacion-consultas";
 
-import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { UserCreateDTO, Rol } from "@/app/api/generated/model"
 import { useCreateUser } from "@/app/api/generated/client"
@@ -23,7 +26,6 @@ const ROLES_PERMITIDOS = [
   Rol.DOCENTE
 ];
 
-
 const AVAILABLE_ROLES = ROLES_PERMITIDOS.map((value) => {
   let label = value.charAt(0) + value.slice(1).toLowerCase().replaceAll("_", " ");
 
@@ -33,7 +35,6 @@ const AVAILABLE_ROLES = ROLES_PERMITIDOS.map((value) => {
 
   return { value, label };
 });
-
 
 export function UsuarioForm() {
   const router = useRouter();
@@ -117,12 +118,7 @@ export function UsuarioForm() {
 
   if (!activeDepartamento || !activeDepartamento.departamentoId) {
     return(
-      <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-yellow-700">Cargando departamento...</p>
-        </div>
-      </div>
+      <EntityCreateSkeleton entity="usuarios" label="Cargando departamento..." />
     )
   }
 
@@ -211,9 +207,15 @@ export function UsuarioForm() {
         </div>
 
         <div className="flex flex-col sm:flex-row gap-3 pt-4">
-          <Button type="submit" disabled={isPending} className="flex-1 bg-primary hover:bg-primary/90">
-            {isPending ? "Creando..." : "Crear"}
-          </Button>
+          <LoadingButton
+            type="submit"
+            disabled={isPending}
+            className="flex-1 bg-primary hover:bg-primary/90"
+            loading={isPending}
+            loadingText="Creando..."
+          >
+            Crear
+          </LoadingButton>
         </div>
       </div>
 

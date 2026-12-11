@@ -1,5 +1,7 @@
 "use client"
 
+import { LoadingButton } from "@/components/ui/loading-button";
+
 import {
   Dialog,
   DialogContent,
@@ -80,9 +82,15 @@ export function ProgramaAnioExistenteDialog({
           <Button variant="outline" onClick={onCancel} disabled={isLoading} className="flex-1 bg-transparent">
             Cancelar
           </Button>
-          <Button onClick={onConfirm} disabled={isLoading} className="flex-1 bg-primary hover:bg-primary/90">
-            {isLoading ? "Cargando..." : "Continuar"}
-          </Button>
+          <LoadingButton
+            onClick={onConfirm}
+            disabled={isLoading}
+            className="flex-1 bg-primary hover:bg-primary/90"
+            loading={isLoading}
+            loadingText="Cargando..."
+          >
+            Continuar
+          </LoadingButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -1,5 +1,7 @@
 "use client"
 
+import { LoadingButton } from "@/components/ui/loading-button";
+
 import { useState } from "react"
 import {
   Dialog,
@@ -120,14 +122,16 @@ export function RechazoDialog({ open, onOpenChange, onConfirm, isLoading, destin
               <Button type="button" onClick={handleCancel} variant="outline" disabled={isLoading}>
                 Cancelar
               </Button>
-              <Button
+              <LoadingButton
                 type="button"
                 onClick={handleConfirm}
                 disabled={!justificacion.trim() || isLoading}
                 className="bg-red-600 hover:bg-red-700"
+                loading={isLoading}
+                loadingText="Procesando..."
               >
-                {isLoading ? "Procesando..." : "Rechazar"}
-              </Button>
+                Rechazar
+              </LoadingButton>
             </DialogFooter>
           </>
         )}
