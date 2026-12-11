@@ -2,6 +2,8 @@
 import { invalidarCambioDepartamento } from "@/lib/invalidacion-consultas";
 
 import { useState, useMemo, useEffect } from "react"
+import { useMobileView } from "@/hooks/use-mobile-view"
+import { EntityMobileCard } from "./entity-mobile-card"
 import { Search, ChevronUp, ChevronDown, Filter, Edit2, Trash2, Eye, Plus, Building2 } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { DepartamentoResponseDTO, Rol } from "@/app/api/generated/model"
@@ -23,6 +25,7 @@ interface DepartamentosListProps {
 
 export function DepartamentosList({ departamentos = [] }: DepartamentosListProps) {
   const { setHeader } = useHeader()
+  const isMobile = useMobileView()
   const { activeRole } = useRole()
   const [searchTerm, setSearchTerm] = useState("")
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
@@ -135,15 +138,49 @@ export function DepartamentosList({ departamentos = [] }: DepartamentosListProps
   }
 
 
+  const renderAcciones = (departamento: DepartamentoResponseDTO) => <div className="flex flex-wrap items-center justify-end gap-2 md:justify-center">
+    <Button
+      size="sm"
+      variant="outline"
+      onClick={() => router.push(`/departamentos/${departamento.id}`)}
+      className="h-11 md:h-8 border-2 hover:bg-primary hover:text-primary-foreground"
+    >
+      <Eye size={16} className="mr-1" />
+      Ver
+    </Button>
+    {activeRole === Rol.SYSTEM_ADMIN && (
+      <Button
+        size="sm"
+        variant="outline"
+        aria-label={`Eliminar departamento ${departamento.nombre}`}
+        onClick={() => handleDeleteClick(departamento)}
+        className="h-11 md:h-8 border-2 border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground"
+      >
+        <Trash2 size={16} />{isMobile && 'Eliminar'}
+      </Button>
+    )}
+  </div>
+
+  const resultadoVacio = <div className="flex flex-col items-center justify-center gap-3">
+    <Search size={48} className="opacity-40" />
+    <p className="text-lg font-medium">No se encontraron departamentos</p>
+      {activeRole === Rol.SYSTEM_ADMIN && (
+        <Link href="/departamentos/crear">
+          <Button>Crear departamento</Button>
+        </Link>
+      )}
+  </div>
+
   return (
     <div className="w-full bg-background">
-      <div className="p-8 max-w-7xl mx-auto">
+      <div className="min-w-0 p-0 md:p-8 max-w-7xl mx-auto">
         {/* Search and Filters Section */}
-        <div className="mb-8 flex md:flex-row md:items-center md:justify-between gap-4">
+        <div className="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           {/* Search Bar */}
           <div className="relative w-full">
             <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-muted-foreground" size={20} />
             <Input
+              aria-label="Buscar departamentos"
               placeholder="Buscar..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -168,7 +205,18 @@ export function DepartamentosList({ departamentos = [] }: DepartamentosListProps
         </div>
 
         {/* Table */}
-        <div className="overflow-x-auto border rounded-xl shadow-sm">
+        <div className={isMobile ? 'min-w-0' : 'min-w-0 overflow-hidden border rounded-xl shadow-sm'}>
+          {isMobile ? sortedDpts.length > 0 ? <div className="min-w-0 space-y-3" role="region" aria-label="Departamentos">
+              <div className="grid min-w-0 gap-3">
+              {sortedDpts.map(departamento => <EntityMobileCard key={departamento.id} nombre={departamento.nombre} detalles={[
+                { label: 'Dirección', value: departamento.direccion },
+                { label: 'Teléfono', value: departamento.telefono },
+                { label: 'Email', value: departamento.email },
+                { label: 'Sitio web', value: departamento.sitioWeb ? <a href={departamento.sitioWeb} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{departamento.sitioWeb}</a> : '-' },
+              ]} acciones={renderAcciones(departamento)} />)}
+              </div>
+            </div> : <div className="rounded-xl border p-6 text-center text-muted-foreground">{resultadoVacio}</div>
+          : <div className="overflow-x-auto">
           <table className="w-full table-fixed border-collapse">
             <thead className="bg-primary text-primary-foreground">
               <tr>
@@ -219,27 +267,7 @@ export function DepartamentosList({ departamentos = [] }: DepartamentosListProps
                     </td>
 
                     <td className="px-3 py-1.5">
-                      <div className="flex items-center justify-center gap-1">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => router.push(`/departamentos/${departamento.id}`)}
-                          className="border-2 hover:bg-primary hover:text-primary-foreground"
-                        >
-                          <Eye size={16} className="mr-1" />
-                          Ver
-                        </Button>
-                        {activeRole === Rol.SYSTEM_ADMIN && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleDeleteClick(departamento)}
-                            className="border-2 border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground"
-                          >
-                            <Trash2 size={16} />
-                          </Button>
-                        )}
-                      </div>
+                      {renderAcciones(departamento)}
                     </td>
                   </tr>
                  
@@ -247,20 +275,13 @@ export function DepartamentosList({ departamentos = [] }: DepartamentosListProps
               ) : (
                 <tr>
                   <td colSpan={6} className="px-3 py-6 text-center text-muted-foreground">
-                    <div className="flex flex-col items-center justify-center gap-3">
-                      <Search size={48} className="opacity-40" />
-                      <p className="text-lg font-medium">No se encontraron departamentos</p>
-                        {activeRole === Rol.SYSTEM_ADMIN && (
-                          <Link href="/departamentos/crear">
-                            <Button>Crear departamento</Button>
-                          </Link>
-                        )}
-                    </div>
+                    {resultadoVacio}
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
+          </div>}
         </div>
       </div>
 

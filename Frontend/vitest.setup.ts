@@ -17,14 +17,15 @@ vi.mock('next/navigation', () => ({
 // ── Polyfills requeridos por Radix UI en jsdom ─────────────────────────────────
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
-  value: vi.fn().mockImplementation((query: string) => ({
+  // Es una API del entorno: resetAllMocks no debe dejarla sin implementación.
+  value: (query: string) => ({
     matches: false,
     media: query,
     onchange: null,
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
     dispatchEvent: vi.fn(),
-  })),
+  }),
 })
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

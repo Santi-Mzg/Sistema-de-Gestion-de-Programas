@@ -2,6 +2,8 @@
 import { invalidarCambioUsuario } from "@/lib/invalidacion-consultas";
 
 import { useState, useMemo, useEffect } from "react"
+import { useMobileView } from "@/hooks/use-mobile-view"
+import { EntityMobileCard, MobileListSort } from "./entity-mobile-card"
 import { Search, ChevronUp, ChevronDown, Edit2, Trash2, Users } from "lucide-react"
 import { UserResponseDTO, Rol } from "@/app/api/generated/model"
 import { Button } from "../ui/button"
@@ -41,6 +43,7 @@ export function UsuariosList({
   onPageChange  
 }: UsuariosListProps) {
   const { setHeader } = useHeader()
+  const isMobile = useMobileView()
   const { activeDepartamento } = useDept()
   const { activeRole } = useRole()
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
@@ -166,9 +169,43 @@ export function UsuariosList({
   }
 
 
+  const renderAcciones = (user: UserResponseDTO) => (activeRole === 'SYSTEM_ADMIN' || activeRole === 'DIRECCION_ADMINISTRATIVA' || activeRole === 'SECRETARIA' || activeRole === 'ADMINISTRACION') ? <div className="flex flex-wrap items-center justify-end gap-2 md:justify-center">
+    <Button
+      size="sm"
+      variant="outline"
+      onClick={() => router.push(`/usuarios/${user.id}`)}
+      className="h-11 md:h-8 border-2 hover:bg-primary hover:text-primary-foreground"
+    >
+      <Edit2 size={16} className="mr-1" />
+      Editar
+    </Button>
+    <Button
+      size="sm"
+      variant="outline"
+      onClick={() => handleDeleteClick(user)}
+      className="h-11 md:h-8 border-2 border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground"
+    >
+      <Trash2 size={16} className="mr-1" />
+      Eliminar
+    </Button>
+  </div> : null
+
+  const resultadoVacio = <div className="flex flex-col items-center justify-center gap-1">
+    <Search size={48} className="opacity-40" />
+    <p className="text-lg font-medium">No se encontraron usuarios</p>
+      {(activeRole === Rol.ADMINISTRACION ||
+        activeRole === Rol.SECRETARIA ||
+        activeRole === Rol.DIRECCION_ADMINISTRATIVA ||
+        activeRole === Rol.SYSTEM_ADMIN) &&
+        <Link href="/usuarios/crear">
+          <Button>Crear usuario</Button>
+        </Link>
+      }
+  </div>
+
   return (
     <div className="w-full bg-background">
-      <div className="p-8 max-w-7xl mx-auto">
+      <div className="min-w-0 p-0 md:p-8 max-w-7xl mx-auto">
 
         {/* Results Count */}
         <div className="mb-4 text-sm text-muted-foreground">
@@ -192,7 +229,18 @@ export function UsuariosList({
         </div>
 
         {/* Table */}
-        <div className="overflow-x-auto border rounded-xl shadow-sm">
+        <div className={isMobile ? 'min-w-0' : 'min-w-0 overflow-hidden border rounded-xl shadow-sm'}>
+          {isMobile ? sortedUsuarios.length > 0 ? <div className="min-w-0 space-y-3" role="region" aria-label="Usuarios">
+              <MobileListSort<SortField> opciones={[{ value: 'legajo', label: 'Legajo' }, { value: 'apellido', label: 'Apellido' }, { value: 'nombre', label: 'Nombre' }, { value: 'email', label: 'Email departamental' }]} sortField={sortField} sortOrder={sortOrder} onSort={handleSort} />
+              <div className="grid min-w-0 gap-3">
+              {sortedUsuarios.map(user => <EntityMobileCard key={user.id} nombre={[user.apellido, user.nombre].filter(Boolean).join(' ')} detalles={[
+                { label: 'Legajo', value: user.legajo },
+                { label: 'Email departamental', value: user.departamentos?.find(dept => dept.departamentoId === activeDepartamento?.departamentoId)?.email },
+                { label: 'Roles departamentales', value: user.departamentos?.find(dept => dept.departamentoId === activeDepartamento?.departamentoId)?.roles?.map(rol => getRoleLabel(rol as Rol)).join(', ') },
+              ]} acciones={renderAcciones(user)} />)}
+              </div>
+            </div> : <div className="rounded-xl border p-6 text-center text-muted-foreground">{resultadoVacio}</div>
+          : <div className="overflow-x-auto">
           <table className="w-full text-sm border-collapse">
             <thead className="bg-primary text-primary-foreground">
               <tr>
@@ -260,26 +308,7 @@ export function UsuariosList({
                     <td className="px-3 py-1.5 text-foreground/80">{user.departamentos?.find(dept => dept.departamentoId === activeDepartamento?.departamentoId)?.roles?.map(rol => getRoleLabel(rol as Rol)).join(", ")}</td>
                     {(activeRole === 'SYSTEM_ADMIN' || activeRole === 'DIRECCION_ADMINISTRATIVA' || activeRole === 'SECRETARIA' || activeRole === 'ADMINISTRACION') && (
                       <td className="px-3 py-1.5">
-                        <div className="flex items-center justify-center gap-1">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => router.push(`/usuarios/${user.id}`)}
-                            className="border-2 hover:bg-primary hover:text-primary-foreground"
-                          >
-                            <Edit2 size={16} className="mr-1" />
-                            Editar
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleDeleteClick(user)}
-                            className="border-2 border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground"
-                          >
-                            <Trash2 size={16} className="mr-1" />
-                            Eliminar
-                          </Button>
-                        </div>
+                        {renderAcciones(user)}
                       </td>
                     )}
                   </tr>
@@ -287,23 +316,13 @@ export function UsuariosList({
               ) : (
                 <tr>
                   <td colSpan={6} className="px-3 py-6 text-center text-muted-foreground">
-                    <div className="flex flex-col items-center justify-center gap-1">
-                      <Search size={48} className="opacity-40" />
-                      <p className="text-lg font-medium">No se encontraron usuarios</p>
-                        {(activeRole === Rol.ADMINISTRACION || 
-                          activeRole === Rol.SECRETARIA || 
-                          activeRole === Rol.DIRECCION_ADMINISTRATIVA || 
-                          activeRole === Rol.SYSTEM_ADMIN) &&
-                          <Link href="/usuarios/crear">
-                            <Button>Crear usuario</Button>
-                          </Link>
-                        }
-                    </div>
+                    {resultadoVacio}
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
+          </div>}
           <PageNavigation 
             page={page}   
             totalPages={totalPages}

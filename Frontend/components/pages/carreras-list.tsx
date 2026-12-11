@@ -2,6 +2,8 @@
 import { invalidarCambioCarrera } from "@/lib/invalidacion-consultas";
 
 import { useState, useMemo, useEffect } from "react"
+import { useMobileView } from "@/hooks/use-mobile-view"
+import { EntityMobileCard } from "./entity-mobile-card"
 import { Search, Trash2, Eye, GraduationCap } from "lucide-react"
 import { CarreraResponseDTO, Rol } from "@/app/api/generated/model"
 import { Button } from "../ui/button"
@@ -37,6 +39,7 @@ export function CarrerasList({
   onPageChange  
  }: CarrerasListProps) {
   const { setHeader } = useHeader()
+  const isMobile = useMobileView()
   const { activeRole } = useRole()
   const { activeDepartamento } = useDept()
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
@@ -145,9 +148,48 @@ export function CarrerasList({
   }
 
 
+  const renderAcciones = (carrera: CarreraResponseDTO) => <div className="flex flex-wrap items-center justify-end gap-2 md:justify-center">
+    <Button
+      size="sm"
+      variant="outline"
+      onClick={() => router.push(`/carreras/${carrera.id}`)}
+      className="h-11 md:h-8 border-2 hover:bg-primary hover:text-primary-foreground"
+    >
+      <Eye size={16} className="mr-1" />
+      Ver
+    </Button>
+    {(activeRole === Rol.ADMINISTRACION ||
+      activeRole === Rol.SECRETARIA ||
+      activeRole === Rol.DIRECCION_ADMINISTRATIVA ||
+      activeRole === Rol.SYSTEM_ADMIN) && (
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => handleDeleteClick(carrera)}
+        className="h-11 md:h-8 border-2 border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground"
+      >
+        <Trash2 size={16} className="mr-1" />
+        Eliminar
+      </Button>
+    )}
+  </div>
+
+  const resultadoVacio = <div className="flex flex-col items-center justify-center gap-3">
+    <Search size={48} className="opacity-40" />
+    <p className="text-lg font-medium">No se encontraron carreras</p>
+    {(activeRole === Rol.ADMINISTRACION ||
+      activeRole === Rol.SECRETARIA ||
+      activeRole === Rol.DIRECCION_ADMINISTRATIVA ||
+      activeRole === Rol.SYSTEM_ADMIN) &&
+      <Link href="/carreras/crear">
+        <Button>Crear carrera</Button>
+      </Link>
+    }
+  </div>
+
   return (
     <div className="w-full bg-background">
-      <div className="p-8 max-w-7xl mx-auto">
+      <div className="min-w-0 p-0 md:p-8 max-w-7xl mx-auto">
         {/* Search and Filters Section */}
           <div className="mb-4 text-sm text-muted-foreground">
               {sortedCarreras.length > 0 && (
@@ -170,7 +212,13 @@ export function CarrerasList({
           </div>
 
         {/* Table */}
-        <div className="overflow-x-auto border rounded-xl shadow-sm">
+        <div className={isMobile ? 'min-w-0' : 'min-w-0 overflow-hidden border rounded-xl shadow-sm'}>
+          {isMobile ? sortedCarreras.length > 0 ? <div className="min-w-0 space-y-3" role="region" aria-label="Carreras">
+              <div className="grid min-w-0 gap-3">
+              {sortedCarreras.map(carrera => <EntityMobileCard key={carrera.id} nombre={carrera.nombre} detalles={[{ label: 'Duración', value: carrera.duracion }]} acciones={renderAcciones(carrera)} />)}
+              </div>
+            </div> : <div className="rounded-xl border p-6 text-center text-muted-foreground">{resultadoVacio}</div>
+          : <div className="overflow-x-auto">
           <table className="w-full border-collapse">
             <thead className="bg-primary text-primary-foreground">
               <tr>
@@ -200,54 +248,20 @@ export function CarrerasList({
                     {/* <td className="px-3 py-2 text-foreground/80">{carrera.cantidadMaterias}</td> */}
 
                     <td className="px-3 py-1.5">
-                      <div className="flex items-center justify-center gap-2">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => router.push(`/carreras/${carrera.id}`)}
-                          className="border-2 hover:bg-primary hover:text-primary-foreground"
-                        >
-                          <Eye size={16} className="mr-1" />
-                          Ver
-                        </Button>
-                        {(activeRole === Rol.ADMINISTRACION || 
-                          activeRole === Rol.SECRETARIA || 
-                          activeRole === Rol.DIRECCION_ADMINISTRATIVA || 
-                          activeRole === Rol.SYSTEM_ADMIN) && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleDeleteClick(carrera)}
-                            className="border-2 border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground"
-                          >
-                            <Trash2 size={16} className="mr-1" />
-                            Eliminar
-                          </Button>
-                        )}
-                      </div>
+                      {renderAcciones(carrera)}
                     </td>
                   </tr>
                 ))
               ) : (
                 <tr>
                   <td colSpan={6} className="px-3 py-6 text-center text-muted-foreground">
-                    <div className="flex flex-col items-center justify-center gap-3">
-                      <Search size={48} className="opacity-40" />
-                      <p className="text-lg font-medium">No se encontraron carreras</p>
-                      {(activeRole === Rol.ADMINISTRACION || 
-                        activeRole === Rol.SECRETARIA || 
-                        activeRole === Rol.DIRECCION_ADMINISTRATIVA || 
-                        activeRole === Rol.SYSTEM_ADMIN) &&
-                        <Link href="/carreras/crear">
-                          <Button>Crear carrera</Button>
-                        </Link>
-                      }
-                    </div>
+                    {resultadoVacio}
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
+          </div>}
           <PageNavigation 
             page={page}   
             totalPages={totalPages}

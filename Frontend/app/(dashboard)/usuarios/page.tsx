@@ -71,12 +71,13 @@ export default function Usuarios() {
     return (
       <>
       {/* Search and Filters Section */}
-        <div className="mb-8 flex md:flex-row md:items-center md:justify-between gap-4">
+        <div className="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           {/* Search Bar */}
           <div className="relative w-full">
             <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-muted-foreground" size={20} />
             <Input
               placeholder="Buscar por nombre, apellido o legajo..."
+              aria-label="Buscar usuarios"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               className="pl-12 py-3 text-base border-2 border-border rounded-xl"

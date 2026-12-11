@@ -193,11 +193,11 @@ export const ProgramaCarreraCreateBlock = React.memo(function ProgramaCarreraBlo
   
 
   return (
-    <div className="relative border-2 border-primary/20 rounded-lg p-6 bg-background space-y-6">
+    <div className="relative border-2 border-primary/20 rounded-lg p-3 sm:p-6 bg-background space-y-6">
       <button
         type="button"
         onClick={() => onRemove(index)}
-        className={"absolute top-3 right-3 p-1 hover:bg-destructive/10 rounded text-destructive"}
+        className={"absolute top-1 right-1 flex size-11 items-center justify-center hover:bg-destructive/10 rounded text-destructive sm:top-3 sm:right-3 sm:size-7"}
         title="Eliminar bloque"
       >
         <X size={20} />

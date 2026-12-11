@@ -1,8 +1,7 @@
 "use client"
 
 import { useState, useMemo, useEffect } from "react"
-import { Search, ChevronUp, ChevronDown, Filter, FileText } from "lucide-react"
-import { Input } from "@/components/ui/input"
+import { Search, ChevronUp, ChevronDown, FileText } from "lucide-react"
 import { ProgramaResponseDTO, EstadoPrograma } from "@/app/api/generated/model"
 import { ProgramaAcciones } from "./programa-acciones"
 import { usePathname, useRouter } from "next/navigation"
@@ -10,6 +9,8 @@ import { useHeader } from "@/context/header-context"
 import { getProgramStateLabel, getProgramStateStyles } from "@/lib/utils"
 import { useDept } from "@/context/dept-context"
 import { PageNavigation } from "../nav/page-nav"
+import { ProgramaCard, ProgramasMobileList } from "./programas-mobile-list"
+import { useMobileView } from "@/hooks/use-mobile-view"
 
 interface ProgramasListProps {
   programas?: ProgramaResponseDTO[]
@@ -36,6 +37,7 @@ export function ProgramasListCoordinador({
     onPageChange,
   }: ProgramasListProps) {
   const { setHeader, title, subtitle } = useHeader()
+  const isMobile = useMobileView()
   const { activeDepartamento } = useDept()
   const router = useRouter()
   const [sortField, setSortField] = useState<SortField>("estado")
@@ -127,6 +129,13 @@ export function ProgramasListCoordinador({
     }
   }
 
+  const renderAcciones = (item: (typeof rowsDisplay)[number]) => <ProgramaAcciones
+    descripcion={`${item.materia?.nombre ?? 'la materia'} (${item.anio ?? ''})`}
+    onVer={() => router.push(`/programas/${item.id}`)}
+    onHistorial={() => router.push(`/programas/${item.id}/historial-estados`)}
+    onVersiones={!esVistaVersiones ? () => router.push(`/programas/materia/${item.materia?.id}/versiones`) : undefined}
+  />
+
   return (
     <div className="w-full bg-background">
       <div className="max-w-full mx-auto">
@@ -149,9 +158,18 @@ export function ProgramasListCoordinador({
           </span>
         </div>
 
-        {/* Table */}
-        <div className="overflow-x-auto rounded-xl shadow-sm">
-          <table className="w-full text-sm border-collapse">
+        <div className={isMobile ? 'min-w-0' : 'min-w-0 overflow-hidden rounded-xl shadow-sm'}>
+          {isMobile ? <ProgramasMobileList<SortField> sortField={sortField} sortOrder={sortOrder} onSort={handleSort}
+            vacio="No se encontraron programas con los filtros seleccionados"
+            opciones={[
+              { value: 'anio', label: 'Año' }, { value: 'nombreMateria', label: 'Materia' },
+              { value: 'docenteResponsable', label: 'Docente' }, { value: 'carreraPlan', label: 'Carrera - Plan' },
+              { value: 'nombreDepartamento', label: 'Departamento' }, { value: 'estado', label: 'Estado' },
+            ]}>
+            {rowsDisplay.map(item => <ProgramaCard key={`${item.id}-${item.relacionEspecifica.plan?.id}`}
+              programa={item} relacion={item.relacionEspecifica} acciones={renderAcciones(item)} />)}
+          </ProgramasMobileList> : <div className="overflow-x-auto" role="region" aria-label="Tabla de programas por carrera y plan" tabIndex={0}>
+          <table className="w-full min-w-[56rem] text-sm border-collapse">
             <thead className="bg-primary text-primary-foreground">
               <tr>
                 {[
@@ -202,12 +220,7 @@ export function ProgramasListCoordinador({
                       </span>
                     </td>
                     <td className="px-3 py-2 text-right">
-                      <ProgramaAcciones
-                        descripcion={`${item.materia?.nombre ?? 'la materia'} (${item.anio ?? ''})`}
-                        onVer={() => router.push(`/programas/${item.id}`)}
-                        onHistorial={() => router.push(`/programas/${item.id}/historial-estados`)}
-                        onVersiones={!esVistaVersiones ? () => router.push(`/programas/materia/${item.materia?.id}/versiones`) : undefined}
-                      />
+                      {renderAcciones(item)}
                     </td>
                   </tr>
                 ))
@@ -223,6 +236,7 @@ export function ProgramasListCoordinador({
               )}
             </tbody>
           </table>
+          </div>}
           <PageNavigation 
             page={page}   
             totalPages={totalPages}

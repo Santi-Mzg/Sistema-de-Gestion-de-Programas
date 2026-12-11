@@ -7,6 +7,8 @@ import { useDept } from "@/context/dept-context";
 import { useRouter } from "next/navigation"
 import { ProgramaAcciones } from './programa-acciones';
 import { PageNavigation } from "../nav/page-nav";
+import { ProgramaCard, ProgramasMobileList } from "./programas-mobile-list"
+import { useMobileView } from "@/hooks/use-mobile-view"
 
 interface ProgramasListProps {
   programas?: ProgramaResponseDTO[],
@@ -29,6 +31,7 @@ export function ProgramasListReducedCoord({
   onPageChange,  
 }: ProgramasListProps) {
   const { activeDepartamento } = useDept();
+  const isMobile = useMobileView()
   const router = useRouter();
   const [sortField, setSortField] = useState<SortField>("carreraPlan")
   const [sortOrder, setSortOrder] = useState<SortOrder>("asc")
@@ -83,6 +86,12 @@ const programasOrdenados = [...programasAplanados].sort((a, b) => {
   return sortOrder === "asc" ? comparison : -comparison;
 });
 
+  const renderAcciones = (item: (typeof programasOrdenados)[number]) => <ProgramaAcciones
+    descripcion={`${item.materia?.nombre ?? 'la materia'} (${item.anio ?? ''}), ${item.relacionEspecifica.carreraNombre ?? ''}`}
+    revision
+    onContinuar={() => router.push(`/programas/${item.id}/revision/comision/${item.relacionEspecifica.plan?.id}`)}
+  />
+
   return (
     <div className="w-full bg-background">
         <div className="mb-4 text-sm text-muted-foreground">
@@ -105,7 +114,16 @@ const programasOrdenados = [...programasAplanados].sort((a, b) => {
           )}
         </div>
 
-      <div className="overflow-x-auto border-2 border-border rounded-xl shadow-sm">
+      <div className={isMobile ? 'min-w-0' : 'min-w-0 overflow-hidden border-2 border-border rounded-xl shadow-sm'}>
+        {isMobile ? <ProgramasMobileList<SortField> sortField={sortField} sortOrder={sortOrder} onSort={handleSort}
+          vacio="No hay programas pendientes de revisión."
+          opciones={[
+            { value: 'materia', label: 'Materia' }, { value: 'docenteResponsable', label: 'Docente' },
+            { value: 'carreraPlan', label: 'Carrera - Plan' }, { value: 'nombreDepartamento', label: 'Departamento' },
+          ]}>
+          {programasOrdenados.map(item => <ProgramaCard key={`${item.id}-${item.relacionEspecifica.plan?.id}`}
+            programa={item} relacion={item.relacionEspecifica} acciones={renderAcciones(item)} />)}
+        </ProgramasMobileList> : <div className="overflow-x-auto">
         <table className="w-full border-collapse">
           <thead className="bg-primary text-primary-foreground">
             <tr>
@@ -169,11 +187,7 @@ const programasOrdenados = [...programasAplanados].sort((a, b) => {
                     </td>
 
                     <td className="px-3 py-1.5 align-middle text-right">
-                      <ProgramaAcciones
-                        descripcion={`${programa.materia?.nombre ?? 'la materia'} (${programa.anio ?? ''}), ${relacion.carreraNombre ?? ''}`}
-                        revision
-                        onContinuar={() => router.push(`/programas/${programa.id}/revision/comision/${relacion.plan?.id}`)}
-                      />
+                      {renderAcciones(item)}
                     </td>
                   </tr>
                 );
@@ -187,6 +201,7 @@ const programasOrdenados = [...programasAplanados].sort((a, b) => {
             )}
           </tbody>
         </table>
+        </div>}
         <PageNavigation 
           page={page}   
           totalPages={totalPages}

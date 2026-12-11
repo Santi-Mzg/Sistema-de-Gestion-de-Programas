@@ -107,14 +107,14 @@ export default function Programas() {
 
     const consulta = isCoordinacion ? programasCoordinacionQuery : programasQuery
     const isReady = !!deptId && !!activeRole && consulta.isSuccess
-    const selectorStyles = `${singleLineFieldStyles} border-border bg-background px-3 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-primary`
+    const selectorStyles = `${singleLineFieldStyles} truncate border-border bg-background px-3 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-primary`
 
     return <>
       <div className="mb-4 rounded-lg border bg-muted/30 p-3">
-        <div className={cn("grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_5.5rem]", isCoordinacion
+        <div className={cn("grid grid-cols-[minmax(0,1fr)_5.5rem] gap-3", isCoordinacion
           ? "xl:grid-cols-[minmax(0,2fr)_minmax(0,1.25fr)_minmax(0,1.25fr)_5.5rem]"
           : "xl:grid-cols-[minmax(0,2fr)_minmax(0,1.25fr)_5.5rem]")}>
-          <div className="min-w-0 space-y-2 md:col-span-2 xl:col-span-1">
+          <div className="col-span-2 min-w-0 space-y-2 xl:col-span-1">
             <Label htmlFor="programas-busqueda">Buscar programas</Label>
             <div className="relative">
               <Search aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
@@ -122,7 +122,7 @@ export default function Programas() {
                 value={searchInput} onChange={e => setSearchInput(e.target.value)} className="pl-9" />
             </div>
           </div>
-          {isCoordinacion && <div className="min-w-0 space-y-2 md:col-span-2 xl:col-span-1">
+          {isCoordinacion && <div className="col-span-2 min-w-0 space-y-2 xl:col-span-1">
             <Label htmlFor="programas-carrera">Carrera</Label>
             <select id="programas-carrera" value={carrera} onChange={e => handleCarreraChange(e.target.value)} className={selectorStyles}>
               <option value="todos">Todas las carreras</option>

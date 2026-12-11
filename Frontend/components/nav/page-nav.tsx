@@ -113,11 +113,12 @@ export function PageNavigation({
         )}
       </div>
 
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center justify-center gap-1">
+        <span className="w-full text-center text-sm text-muted-foreground sm:hidden">Página {page + 1} de {totalPages}</span>
         <Button
           variant="outline"
           size="icon"
-          className="h-8 w-8"
+          className="size-11 sm:size-8"
           disabled={page === 0}
           onClick={() => onPageChange(0)}
           title="Primera página"
@@ -128,7 +129,7 @@ export function PageNavigation({
         <Button
           variant="outline"
           size="icon"
-          className="h-8 w-8"
+          className="size-11 sm:size-8"
           disabled={page === 0}
           onClick={() => onPageChange(page - 1)}
           title="Página anterior"
@@ -141,7 +142,7 @@ export function PageNavigation({
             return (
               <span
                 key={`ellipsis-${index}`}
-                className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
+                className="hidden h-8 w-8 items-center justify-center text-sm text-muted-foreground sm:flex"
               >
                 ...
               </span>
@@ -153,7 +154,7 @@ export function PageNavigation({
               key={pageItem}
               variant={pageItem === page ? "default" : "outline"}
               size="icon"
-              className="h-8 w-8"
+              className="hidden h-8 w-8 sm:inline-flex"
               onClick={() => onPageChange(pageItem)}
             >
               {pageItem + 1}
@@ -164,7 +165,7 @@ export function PageNavigation({
         <Button
           variant="outline"
           size="icon"
-          className="h-8 w-8"
+          className="size-11 sm:size-8"
           disabled={page >= totalPages - 1}
           onClick={() => onPageChange(page + 1)}
           title="Página siguiente"
@@ -175,7 +176,7 @@ export function PageNavigation({
         <Button
           variant="outline"
           size="icon"
-          className="h-8 w-8"
+          className="size-11 sm:size-8"
           disabled={page >= totalPages - 1}
           onClick={() => onPageChange(totalPages - 1)}
           title="Última página"

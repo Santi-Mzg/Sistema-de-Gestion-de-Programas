@@ -35,7 +35,7 @@ export function RejectionInfoCard({ estadoHistorico }: RejectionInfoCardProps) {
   }
 
   return (
-    <div className="sticky top-0 z-40 mb-6 animate-in slide-in-from-top-5 fade-in duration-500">
+    <div className="sticky top-[var(--mobile-topbar-height)] z-20 mb-6 animate-in slide-in-from-top-5 fade-in duration-500 lg:top-0">
       <div className="bg-linear-to-br from-destructive/95 to-destructive/90 backdrop-blur-md rounded-xl shadow-2xl border-2 border-destructive overflow-hidden">
         {/* Header */}
         <div
