@@ -1,26 +1,30 @@
 "use client"
 
-import { LogOut, ChevronRight, Building2, Contact, UserRoundCog, Home, FileText, GraduationCap, Layers, University, BookText, Users, BookOpenText, User, ChevronDown, ChevronUp } from "lucide-react"
+import { LogOut, Menu, ChevronRight, Building2, UserRoundCog, Home, FileText, GraduationCap, Layers, University, Users, BookOpenText, User, ChevronDown, ChevronUp } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useRole } from "@/context/role-context"
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { useDept } from "@/context/dept-context"
 import { DepartamentoSelectorDialog } from "@/components/modals/departamento-selector-dialog"
 import { Rol } from "@/app/api/generated/model"
 import { useLogoutFlow } from "@/hooks/use-logout"
 import { RoleSelectorDialog } from "../modals/role-selector-dialog copy"
-import { getRoleLabel } from "@/lib/utils"
-import { useAuth } from "@/context/auth-context"
+import { cn, getRoleLabel } from "@/lib/utils"
 import { AboutDialog } from "../modals/about-dialog"
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "../ui/dialog"
 
 const subscribeToHydration = () => () => {}
 const clientSnapshot = () => true
 const serverSnapshot = () => false
 
-export function Sidebar() {
+function SidebarPanel({ mobile = false, onNavigate }: {
+  mobile?: boolean
+  onNavigate?: () => void
+}) {
   const { logout } = useLogoutFlow()
-  const { user } = useAuth()
+  const pathname = usePathname()
   const { availableRoles, activeRole, setActiveRole } = useRole()
   const { availableDepartamentos, activeDepartamento, setActiveDepartamento } = useDept()
   const [isLoading, setIsLoading] = useState(false)
@@ -152,30 +156,30 @@ export function Sidebar() {
 
   return (
     <>
-      <DepartamentoSelectorDialog
+      {isDeptDialogOpen && <DepartamentoSelectorDialog
         open={isDeptDialogOpen}
         onOpenChange={setIsDeptDialogOpen}
         availableDepartamentos={availableDepartamentos}
         activeDepartamento={activeDepartamento}
         onSelectDepartamento={handleDptoChange}
-      />
-      <RoleSelectorDialog
+      />}
+      {isRoleDialogOpen && <RoleSelectorDialog
         activeDeptName={activeDepartamento?.departamentoNombre}
         open={isRoleDialogOpen}
         onOpenChange={setIsRoleDialogOpen}
         availableRoles={availableRoles}
         activeRole={activeRole}
         onSelectRole={handleRoleChange}
-      />
+      />}
       <AboutDialog
         open={isAboutDialogOpen}
         onOpenChange={setIsAboutDialogOpen}
       />
 
-      <aside className="fixed w-64 top-0 left-0 z-30 bg-sidebar text-sidebar-foreground border-r border-sidebar-border flex flex-col h-screen overflow-hidden">
+      <div className={cn('flex h-full min-h-0 flex-col bg-sidebar text-sidebar-foreground', mobile ? 'overflow-y-auto' : 'overflow-hidden')}>
         {/* Header */}
-        <div className="shrink-0 p-4 border-b border-blue-200/50 shrink-0">
-          <Link href="/">
+        <div className="shrink-0 p-4 border-b border-blue-200/50">
+          <Link href="/" onClick={onNavigate}>
             <div className="flex items-center justify-center">
               <h1 className="text-2xl font-bold italic">Sílabus-</h1>
               <h1 className="text-2xl font-bold">UNS</h1>
@@ -185,12 +189,16 @@ export function Sidebar() {
           <p className="text-xs text-sidebar-foreground/60 text-center mt-1">Sistema de gestión de programas</p>
         </div>
 
-        <div className="shrink-0 flex-1" style={{ msOverflowStyle: 'none', scrollbarWidth: 'none' }}>
+        <div className={cn('shrink-0', !mobile && 'max-h-[45dvh] overflow-y-auto')} style={{ msOverflowStyle: 'none', scrollbarWidth: 'none' }}>
           <div className="p-4">
             <h2 className="text-xs font-semibold text-sidebar-foreground/70 uppercase tracking-wide mb-3">
               Departamento
             </h2>
             <button
+              type="button"
+              aria-label="Seleccionar departamento"
+              aria-haspopup="dialog"
+              disabled={!availableDepartamentos.length}
               onClick={() => setIsDeptDialogOpen(true)}
               className="w-full p-3 rounded-lg border border-sidebar-border bg-sidebar-accent/10 hover:bg-sidebar-accent/20 transition-colors flex items-center gap-3"
             >
@@ -213,6 +221,10 @@ export function Sidebar() {
               Rol
             </h2>
             <button
+              type="button"
+              aria-label="Seleccionar rol"
+              aria-haspopup="dialog"
+              disabled={!availableRoles.length}
               onClick={() => setIsRoleDialogOpen(true)}
               className="w-full p-3 rounded-lg border border-sidebar-border bg-sidebar-accent/10 hover:bg-sidebar-accent/20 transition-colors flex items-center gap-3"
             >
@@ -237,7 +249,7 @@ export function Sidebar() {
           </h2>
         </div>
 
-        <div className="relative flex-1 min-h-0">
+        <div className={cn('relative flex-1', mobile ? 'min-h-36 shrink-0' : 'min-h-0')}>
           {/* Contenido que scrollea */}
           {canScrollUp && (
             <div
@@ -256,8 +268,9 @@ export function Sidebar() {
             </div>
           )}
 
-          <div
+          <nav
             ref={resourcesRef}
+            aria-label="Recursos"
             className="h-full overflow-y-auto overflow-x-hidden pb-6 space-y-1"
             style={{
               scrollbarWidth: "none",
@@ -265,16 +278,16 @@ export function Sidebar() {
             }}
           >
             {options.map((item) => (
-              <Link href={item.href} key={item.href}>
-                <button className="w-full px-3 py-2 rounded-md flex items-center gap-2 transition-all text-sm text-sidebar-foreground hover:bg-sidebar-accent/20 group">
+              <Link href={item.href} key={item.href} onClick={onNavigate}
+                aria-current={pathname === item.href ? 'page' : undefined}
+                className="flex min-h-11 w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-sidebar-foreground transition-all hover:bg-sidebar-accent/20 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-sidebar-foreground group lg:min-h-0">
                   <span className="text-sidebar-foreground/70 group-hover:text-sidebar-foreground transition-colors">
                     {item.icon}
                   </span>
-                  <span className="flex -1 text-left truncate">{item.label}</span>
-                </button>
+                  <span className="min-w-0 flex-1 text-left">{item.label}</span>
               </Link>
             ))}
-          </div>
+          </nav>
 
           {canScrollDown && (
             <div
@@ -323,7 +336,54 @@ export function Sidebar() {
             Acerca del sistema
           </button>
         </div>
-      </aside>
+      </div>
     </>
   )
+}
+
+/** El contexto y los destinos son los mismos en escritorio y en el menú móvil. */
+export function Sidebar() {
+  const { activeDepartamento } = useDept()
+  const { activeRole } = useRole()
+  const mounted = useSyncExternalStore(subscribeToHydration, clientSnapshot, serverSnapshot)
+  const [isMobileOpen, setIsMobileOpen] = useState(false)
+
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 64rem)')
+    const closeOnDesktop = () => { if (desktop.matches) setIsMobileOpen(false) }
+    desktop.addEventListener('change', closeOnDesktop)
+    return () => desktop.removeEventListener('change', closeOnDesktop)
+  }, [])
+
+  const departamento = mounted ? activeDepartamento?.departamentoNombre ?? 'Seleccionar departamento' : 'Seleccionar departamento'
+  const rol = mounted && activeRole ? getRoleLabel(activeRole) : 'Seleccionar rol'
+
+  return <>
+    <aside className="fixed inset-y-0 left-0 z-30 hidden h-dvh w-64 border-r border-sidebar-border lg:block" aria-label="Navegación principal">
+      <SidebarPanel />
+    </aside>
+    <Dialog open={isMobileOpen} onOpenChange={setIsMobileOpen}>
+      <div className="sticky top-0 z-30 flex h-[var(--mobile-topbar-height)] min-w-0 items-center gap-2 border-b border-sidebar-border bg-sidebar px-3 py-2 text-sidebar-foreground lg:hidden">
+        <DialogTrigger asChild>
+          <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0" aria-label="Abrir menú principal">
+            <Menu size={22} />
+          </Button>
+        </DialogTrigger>
+        <Link href="/" className="shrink-0 text-sm font-bold" aria-label="Sílabus, ir a Inicio">Sílabus</Link>
+        <div role="group" aria-label="Contexto activo"
+          className="ml-auto min-w-0 flex-1 px-2 text-right">
+          <span className="min-w-0 max-w-80">
+            <span className="block truncate text-xs font-medium" title={departamento}>{departamento}</span>
+            <span className="block truncate text-xs text-sidebar-foreground/70" title={rol}>{rol}</span>
+          </span>
+        </div>
+      </div>
+      <DialogContent
+        className="inset-y-0 left-0 flex h-dvh max-h-dvh w-[min(20rem,calc(100vw-2rem))] max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-y-0 border-l-0 bg-sidebar p-0 text-sidebar-foreground data-[state=open]:animate-none data-[state=closed]:animate-none sm:rounded-none sm:p-0">
+        <DialogTitle className="sr-only">Menú principal</DialogTitle>
+        <DialogDescription className="sr-only">Accedé a los recursos disponibles para tu departamento y rol activos.</DialogDescription>
+        <SidebarPanel mobile onNavigate={() => setIsMobileOpen(false)} />
+      </DialogContent>
+    </Dialog>
+  </>
 }

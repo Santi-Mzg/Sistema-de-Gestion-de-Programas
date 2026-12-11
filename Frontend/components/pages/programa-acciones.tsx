@@ -23,9 +23,10 @@ function AccionIcono({ texto, descripcion, icono, onClick }: {
 }) {
   return <Tooltip>
     <TooltipTrigger asChild>
-      <Button type="button" size="icon" variant="outline" className="h-8 w-8"
+      <Button type="button" size="icon" variant="outline" className="h-11 w-auto px-3 md:size-8 md:px-0"
         onClick={onClick} aria-label={`${texto} de ${descripcion}`}>
         {icono}
+        <span className="md:hidden">Ver</span>
       </Button>
     </TooltipTrigger>
     <TooltipContent>{texto}</TooltipContent>
@@ -37,7 +38,7 @@ export function ProgramaAcciones({ descripcion, revision = false, onContinuar, o
   const abriendoConfirmacion = useRef(false)
   const textoPrincipal = revision ? 'Revisar' : 'Completar'
   const principal = onContinuar && <Button type="button" size="sm" variant="outline"
-    className="h-8 w-28 border-primary text-primary hover:bg-primary hover:text-primary-foreground"
+    className="h-11 w-28 border-primary text-primary hover:bg-primary hover:text-primary-foreground md:h-8"
     aria-label={`${textoPrincipal} programa de ${descripcion}`} onClick={onContinuar}>
     {revision ? <ClipboardList size={16} /> : <Pencil size={16} />}{textoPrincipal}
   </Button>
@@ -47,11 +48,11 @@ export function ProgramaAcciones({ descripcion, revision = false, onContinuar, o
   }
 
   return <TooltipProvider delayDuration={250}>
-    <div className="ml-auto flex w-max flex-nowrap items-center justify-end gap-1">
+    <div className="ml-auto flex w-full flex-wrap items-center justify-end gap-2 md:w-max md:flex-nowrap md:gap-1">
       {principal}
       {onPdf && <Tooltip>
         <TooltipTrigger asChild>
-          <Button type="button" size="sm" variant="outline" className="h-8 w-[3.75rem] px-2"
+          <Button type="button" size="sm" variant="outline" className="h-11 w-[3.75rem] px-2 md:h-8"
             onClick={onPdf} aria-label={`Generar PDF de ${descripcion}`}><FileDown size={16} />PDF</Button>
         </TooltipTrigger>
         <TooltipContent>Generar PDF</TooltipContent>
@@ -59,7 +60,7 @@ export function ProgramaAcciones({ descripcion, revision = false, onContinuar, o
       {onVer && <AccionIcono texto="Ver programa" descripcion={descripcion} icono={<Eye size={16} />} onClick={onVer} />}
       {(onHistorial || onVersiones || onEliminar) && <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <Button type="button" size="icon" variant="outline" className="h-8 w-8"
+          <Button type="button" size="icon" variant="outline" className="size-11 md:size-8"
             aria-label={`Más acciones de ${descripcion}`} title="Más acciones"><EllipsisVertical size={16} /></Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" onCloseAutoFocus={event => {

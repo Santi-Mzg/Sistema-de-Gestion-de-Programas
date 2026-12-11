@@ -17,10 +17,10 @@ describe('acciones de las listas de programas', () => {
     expect(ver).not.toHaveBeenCalled();
   });
 
-  it('Ver permanece como icono y PDF mantiene el texto visible', async () => {
+  it('Ver incluye texto para móvil y PDF mantiene su texto y callback', async () => {
     const ver = vi.fn(); const pdf = vi.fn();
     render(<ProgramaAcciones descripcion="Algoritmos (2026)" onVer={ver} onPdf={pdf} />);
-    expect(screen.getByRole('button', { name: 'Ver programa de Algoritmos (2026)' }).textContent).toBe('');
+    expect(screen.getByRole('button', { name: 'Ver programa de Algoritmos (2026)' })).toHaveTextContent('Ver');
     expect(screen.getByRole('button', { name: 'Generar PDF de Algoritmos (2026)' })).toHaveTextContent('PDF');
     await userEvent.click(screen.getByRole('button', { name: 'Ver programa de Algoritmos (2026)' }));
     await userEvent.click(screen.getByRole('button', { name: 'Generar PDF de Algoritmos (2026)' }));

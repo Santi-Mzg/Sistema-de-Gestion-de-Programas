@@ -17,7 +17,7 @@ export const ProgramaCarreraBlockView = React.memo(function ProgramaCarreraBlock
 
 console.log("ProgramaCarreraBlockView Rendered" + JSON.stringify(block))
   return (
-    <div className="relative border-2 border-primary/20 rounded-lg p-6 bg-background space-y-6">
+    <div className="relative border-2 border-primary/20 rounded-lg p-3 sm:p-6 bg-background space-y-6">
       <div className="min-w-0 break-words text-lg font-semibold text-primary">#{index+1+" "+block.carreraNombre+" (Plan "+block.plan?.anio+" - Versión "+block.plan?.version+")"}</div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 [&>*]:min-w-0">
         <div className="space-y-2">

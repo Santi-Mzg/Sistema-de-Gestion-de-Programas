@@ -611,7 +611,7 @@ export function SyllabusAdministrativoForm({ id }: SyllabusFormProps) {
 
 
         {/* BLOQUE ÚNICO */}
-        <div className="border-l-4 border-primary p-6 py-4 bg-primary/5 rounded-r-lg space-y-6">
+        <div className="border-l-4 border-primary px-3 py-4 sm:px-6 bg-primary/5 rounded-r-lg space-y-6">
           <h2 className="text-lg font-bold text-primary">Información básica</h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 [&>*]:min-w-0">
@@ -756,7 +756,7 @@ export function SyllabusAdministrativoForm({ id }: SyllabusFormProps) {
         </div>
 
         {/* BLOQUE MÚLTIPLE */}
-        <div className="border-l-4 border-accent p-6 py-4 bg-accent/5 rounded-r-lg">
+        <div className="border-l-4 border-accent px-3 py-4 sm:px-6 bg-accent/5 rounded-r-lg">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-lg font-bold text-accent">Información por carrera</h2>
           </div>
@@ -773,7 +773,7 @@ export function SyllabusAdministrativoForm({ id }: SyllabusFormProps) {
         </div>
 
         {/* CONFIGURACIÓN GENERAL */}
-        <div className="border-l-4 border-primary p-6 py-4 bg-primary/5 rounded-r-lg space-y-6">
+        <div className="border-l-4 border-primary px-3 py-4 sm:px-6 bg-primary/5 rounded-r-lg space-y-6">
           <h2 className="text-lg font-bold text-primary">Cargas horarias y créditos</h2>
 
           {/* Carga Horaria */}
@@ -889,7 +889,7 @@ export function SyllabusAdministrativoForm({ id }: SyllabusFormProps) {
         </div>
 
         {/* Campos de texto largo */}
-        <div className="border-l-4 border-primary p-6 py-4 bg-primary/5 rounded-r-lg space-y-6">
+        <div className="border-l-4 border-primary px-3 py-4 sm:px-6 bg-primary/5 rounded-r-lg space-y-6">
           <div className="space-y-2">
             <LabelWithTooltip
               label="Fundamentación"

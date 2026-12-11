@@ -4,6 +4,7 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  --mobile-topbar-height: 4rem;
   /* Primary color set to UNS blue rgb(0, 91, 172) with complete palette redesign */
   --background: oklch(0.98 0.008 256);
   --foreground: oklch(0.18 0.02 256);

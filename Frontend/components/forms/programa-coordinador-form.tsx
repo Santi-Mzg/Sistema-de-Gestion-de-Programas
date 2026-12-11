@@ -207,7 +207,7 @@ export function SyllabusCoordinadorForm({ id, carreraId }: SyllabusFormProps) {
         }}>Recuperar borrador</DraftButton>
       </div>}
       {/* BLOQUE ÚNICO */}
-      <div className="border-l-4 border-primary p-6 py-4 bg-primary/5 rounded-r-lg space-y-6">
+      <div className="border-l-4 border-primary px-3 py-4 sm:px-6 bg-primary/5 rounded-r-lg space-y-6">
         <h2 className="text-lg font-bold text-primary">Información básica</h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 [&>*]:min-w-0">
@@ -295,7 +295,7 @@ export function SyllabusCoordinadorForm({ id, carreraId }: SyllabusFormProps) {
 
       {/* BLOQUE MÚLTIPLE */}
       {programa.bloqueMultiple && programa.bloqueMultiple.length > 0 && (
-        <div className="border-l-4 border-accent p-6 py-4 bg-accent/5 rounded-r-lg">
+        <div className="border-l-4 border-accent px-3 py-4 sm:px-6 bg-accent/5 rounded-r-lg">
           <h2 className="text-lg font-bold text-accent mb-6">Información por carrera</h2>
 
         <div className={programa.bloqueMultiple && programa.bloqueMultiple?.length > 3 ? "space-y-6 max-h-[600px] overflow-y-auto pr-4 scrollbar-thin scrollbar-thumb-accent/20" : "space-y-6"}>
@@ -310,7 +310,7 @@ export function SyllabusCoordinadorForm({ id, carreraId }: SyllabusFormProps) {
       )}
 
       {/* CONFIGURACIÓN GENERAL */}
-      <div className="border-l-4 border-primary p-6 py-4 bg-primary/5 rounded-r-lg space-y-6">
+      <div className="border-l-4 border-primary px-3 py-4 sm:px-6 bg-primary/5 rounded-r-lg space-y-6">
         <h2 className="text-lg font-bold text-primary">Cargas horarias y créditos</h2>
 
         {/* Carga Horaria */}
@@ -347,7 +347,7 @@ export function SyllabusCoordinadorForm({ id, carreraId }: SyllabusFormProps) {
       </div>
 
       {/* CONTENIDO ACADÉMICO */}
-      <div className="border-l-4 border-primary p-6 py-4 bg-primary/5 rounded-r-lg space-y-6">
+      <div className="border-l-4 border-primary px-3 py-4 sm:px-6 bg-primary/5 rounded-r-lg space-y-6">
         <h2 className="text-lg font-bold text-primary">Contenido académico</h2>
 
         <div className="space-y-2">
@@ -453,7 +453,7 @@ export function SyllabusCoordinadorForm({ id, carreraId }: SyllabusFormProps) {
       </div>
 
       {/* ACTION BUTTONS */}
-      <div className="flex gap-3 pt-6 border-t border-border bg-background z-10 p-4 rounded-t-lg">
+      <div className="flex flex-col gap-3 pt-6 border-t border-border bg-background z-10 p-4 rounded-t-lg sm:flex-row">
 
         <Button
           type="button"

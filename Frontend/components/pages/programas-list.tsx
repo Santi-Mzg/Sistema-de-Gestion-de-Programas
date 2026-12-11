@@ -25,6 +25,8 @@ import { useQueryClient } from "@tanstack/react-query"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog"
 import axios from "axios"
 import { PDFGeneratorDialog } from "../modals/pdf-generator-dialog";
+import { ProgramaCard, ProgramasMobileList } from "./programas-mobile-list"
+import { useMobileView } from "@/hooks/use-mobile-view"
 
 type ProgramasListProps = {
   programas?: ProgramaResponseReducedDTO[]
@@ -47,6 +49,7 @@ type SortOrder = "asc" | "desc"
 
 export function ProgramasList(props: ProgramasListProps) {
   const { programas = [], esVistaVersiones } = props
+  const isMobile = useMobileView()
   const { setHeader, title, subtitle } = useHeader()
   const { activeRole } = useRole()
   const { activeDepartamento } = useDept()
@@ -182,6 +185,29 @@ export function ProgramasList(props: ProgramasListProps) {
     }
   };
 
+  const renderAcciones = (programa: ProgramaResponseReducedDTO) => <ProgramaAcciones
+    descripcion={`${programa.materia?.nombre ?? 'la materia'} (${programa.anio ?? ''})`}
+    revision={(activeRole === 'SECRETARIA' && programa.estado === 'PENDIENTE_DE_SECRETARIA_FINAL') || activeRole === 'COORDINADOR_AREA'}
+    onContinuar={rutaAccionPrograma(activeRole, programa.estado, programa.id)
+      ? () => router.push(rutaAccionPrograma(activeRole, programa.estado, programa.id)!) : undefined}
+    onVer={() => router.push(`/programas/${programa.id}`)}
+    onHistorial={() => router.push(`/programas/${programa.id}/historial-estados`)}
+    onVersiones={!esVistaVersiones ? () => router.push(`/programas/materia/${programa.materia?.id}/versiones`) : undefined}
+    onPdf={puedePDF && programa.estado === 'APROBADO' ? () => setProgramaPDF(programa) : undefined}
+    onEliminar={puedeEliminar ? () => setProgramaAEliminar(programa) : undefined}
+    eliminarDeshabilitado={eliminando || !programa.id || !deptId}
+  />
+
+  const resultadoVacio = <div className="flex flex-col items-center justify-center gap-2">
+    <Search size={32} className="opacity-40" />
+    <p className="text-base">{esVistaVersiones
+      ? "Esta materia no tiene programas disponibles para el rol y departamento activos."
+      : "No se encontraron programas con los filtros seleccionados"}</p>
+    {!esVistaVersiones && activeRole === Rol.ADMINISTRACION && <Link href="/programas/crear">
+      <Button className="h-9" size="sm"><Plus size={16} className="mr-1" />Nuevo programa</Button>
+    </Link>}
+  </div>
+
   return (
     <div className="w-full bg-background">
       <div className="max-w-full mx-auto">
@@ -216,9 +242,17 @@ export function ProgramasList(props: ProgramasListProps) {
           </div>}
         </div>
 
-        {/* Table */}
-        <div className="overflow-x-auto border rounded-xl shadow-sm">
-          <table className="w-full text-sm border-collapse">
+        <div className={isMobile ? 'min-w-0' : 'min-w-0 overflow-hidden border rounded-xl shadow-sm'}>
+          {isMobile ? <ProgramasMobileList<SortField> sortField={sortField} sortOrder={sortOrder} onSort={handleSort} vacio={resultadoVacio}
+            opciones={[
+              { value: 'anio', label: 'Año' }, { value: 'nombreMateria', label: 'Materia' },
+              ...(activeRole !== Rol.DOCENTE ? [{ value: 'docenteResponsable' as const, label: 'Docente' }] : []),
+              { value: 'nombreDepartamento', label: 'Departamento' }, { value: 'estado', label: 'Estado' },
+            ]}>
+            {sortedPrograms.map(programa => <ProgramaCard key={programa.id} programa={programa}
+              mostrarDocente={activeRole !== Rol.DOCENTE} acciones={renderAcciones(programa)} />)}
+          </ProgramasMobileList> : <div className="overflow-x-auto" role="region" aria-label="Tabla de programas" tabIndex={0}>
+          <table className="w-full min-w-[48rem] text-sm border-collapse">
             <thead className="bg-primary text-primary-foreground">
               <tr>
                 <th className="px-3 py-2 text-left font-semibold w-16">
@@ -304,40 +338,20 @@ export function ProgramasList(props: ProgramasListProps) {
                       </span>
                     </td>
                     <td className="px-3 py-1.5 text-right">
-                      <ProgramaAcciones
-                        descripcion={`${programa.materia?.nombre ?? 'la materia'} (${programa.anio ?? ''})`}
-                        revision={(activeRole === 'SECRETARIA' && programa.estado === 'PENDIENTE_DE_SECRETARIA_FINAL') || activeRole === 'COORDINADOR_AREA'}
-                        onContinuar={rutaAccionPrograma(activeRole, programa.estado, programa.id)
-                          ? () => router.push(rutaAccionPrograma(activeRole, programa.estado, programa.id)!) : undefined}
-                        onVer={() => router.push(`/programas/${programa.id}`)}
-                        onHistorial={() => router.push(`/programas/${programa.id}/historial-estados`)}
-                        onVersiones={!esVistaVersiones ? () => router.push(`/programas/materia/${programa.materia?.id}/versiones`) : undefined}
-                        onPdf={puedePDF && programa.estado === 'APROBADO' ? () => setProgramaPDF(programa) : undefined}
-                        onEliminar={puedeEliminar ? () => setProgramaAEliminar(programa) : undefined}
-                        eliminarDeshabilitado={eliminando || !programa.id || !deptId}
-                      />
+                      {renderAcciones(programa)}
                     </td>
                   </tr>
                 ))
               ) : (
                 <tr>
                   <td colSpan={6} className="px-6 py-12 text-center text-muted-foreground">
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <Search size={32} className="opacity-40" />
-                      <p className="text-base">{esVistaVersiones
-                        ? "Esta materia no tiene programas disponibles para el rol y departamento activos."
-                        : "No se encontraron programas con los filtros seleccionados"}</p>
-                      {!esVistaVersiones && activeRole === "ADMINISTRACION" && (
-                        <Link href="/programas/crear">
-                          <Button className="h-9" size='sm'><Plus size={16} className="mr-1" />Nuevo programa</Button>
-                        </Link>
-                      )}
-                    </div>
+                    {resultadoVacio}
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
+          </div>}
           {!props.esVistaVersiones && <PageNavigation
             page={props.page}
             totalPages={props.totalPages}

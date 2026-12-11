@@ -4,12 +4,12 @@ import { Sidebar } from "@/components/nav/sidebar"
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
+    <div className="min-h-dvh bg-background text-foreground">
       <Sidebar />
-      <div className="flex-1 flex flex-col min-w-0 ml-64">
+      <div className="flex min-w-0 flex-col lg:ml-64">
         
         <Header />
-        <main className="flex-1 overflow-y-auto p-8 relative">
+        <main className="relative min-w-0 flex-1 p-3 sm:p-5 lg:p-8">
           {children}
         </main>
       </div>

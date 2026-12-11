@@ -1,12 +1,14 @@
 "use client"
 
-import { act, useState } from "react"
+import { useState } from "react"
 import { Search, ChevronUp, ChevronDown } from "lucide-react"
 import { EstadoPrograma, ProgramaResponseReducedDTO, Rol } from "@/app/api/generated/model"
 import { ProgramaAcciones } from './programa-acciones';
 import { useRole } from "@/context/role-context";
 import { getProgramStateLabel, getProgramStateStyles } from "@/lib/utils";
 import { PageNavigation } from "../nav/page-nav";
+import { ProgramaCard, ProgramasMobileList } from "./programas-mobile-list"
+import { useMobileView } from "@/hooks/use-mobile-view"
 
 interface ProgramasListProps {
   programas?: ProgramaResponseReducedDTO[]
@@ -31,6 +33,7 @@ export function ProgramasListReduced({
   onRowClick
 }: ProgramasListProps) {
   const { activeRole } = useRole();
+  const isMobile = useMobileView()
   const [sortField, setSortField] = useState<SortField>("estado")
   const [sortOrder, setSortOrder] = useState<SortOrder>("desc")
 
@@ -76,6 +79,12 @@ export function ProgramasListReduced({
     return sortOrder === "asc" ? comparison : -comparison
   })
 
+  const renderAcciones = (programa: ProgramaResponseReducedDTO) => <ProgramaAcciones
+    descripcion={`${programa.materia?.nombre ?? 'la materia'} (${programa.anio ?? ''})`}
+    revision={(activeRole === 'SECRETARIA' && programa.estado === 'PENDIENTE_DE_SECRETARIA_FINAL') || activeRole === 'COORDINACION_COMISION_CURRICULAR' || activeRole === 'COORDINADOR_AREA'}
+    onContinuar={() => onRowClick(programa.id!)}
+  />
+
   return (
     <div className="w-full bg-background">
      {/* Results Count */}
@@ -99,8 +108,17 @@ export function ProgramasListReduced({
             )}
         </div>
 
-        {/* Table */}
-        <div className="overflow-x-auto border rounded-xl shadow-sm">
+        <div className={isMobile ? 'min-w-0' : 'min-w-0 overflow-hidden border rounded-xl shadow-sm'}>
+          {isMobile ? <ProgramasMobileList<SortField> sortField={sortField} sortOrder={sortOrder} onSort={handleSort}
+            vacio="Sin programas pendientes"
+            opciones={[
+              { value: 'materia', label: 'Materia' },
+              ...(activeRole !== Rol.DOCENTE ? [{ value: 'docenteResponsable' as const, label: 'Docente' }] : []),
+              { value: 'nombreDepartamento', label: 'Departamento' }, { value: 'estado', label: 'Estado' },
+            ]}>
+            {sortedProgramas.map(programa => <ProgramaCard key={programa.id} programa={programa}
+              mostrarDocente={activeRole !== Rol.DOCENTE} acciones={renderAcciones(programa)} />)}
+          </ProgramasMobileList> : <div className="overflow-x-auto">
           <table className="w-full text-sm border-collapse">
             <thead className="bg-primary text-primary-foreground">
               <tr>
@@ -178,11 +196,7 @@ export function ProgramasListReduced({
                       </span> 
                     </td>
                     <td className="px-3 py-1.5 text-right">
-                      <ProgramaAcciones
-                        descripcion={`${programa.materia?.nombre ?? 'la materia'} (${programa.anio ?? ''})`}
-                        revision={(activeRole === 'SECRETARIA' && programa.estado === 'PENDIENTE_DE_SECRETARIA_FINAL') || activeRole === 'COORDINACION_COMISION_CURRICULAR' || activeRole === 'COORDINADOR_AREA'}
-                        onContinuar={() => onRowClick(programa.id!)}
-                      />
+                      {renderAcciones(programa)}
                     </td>
                   </tr>
                 ))
@@ -198,6 +212,7 @@ export function ProgramasListReduced({
               )}
             </tbody>
           </table>
+          </div>}
           <PageNavigation 
             page={page}   
             totalPages={totalPages}

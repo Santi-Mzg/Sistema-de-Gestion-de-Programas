@@ -2,6 +2,8 @@
 import { invalidarCambioArea } from "@/lib/invalidacion-consultas";
 
 import { useState, useMemo, useEffect } from "react"
+import { useMobileView } from "@/hooks/use-mobile-view"
+import { EntityMobileCard } from "./entity-mobile-card"
 import { Search, Edit2, Trash2, Layers } from "lucide-react"
 import { AreaResponseDTO, Rol } from "@/app/api/generated/model"
 import { Button } from "../ui/button"
@@ -36,6 +38,7 @@ export function AreasList({
   onPageChange
 }: AreasListProps) {
   const { setHeader } = useHeader()
+  const isMobile = useMobileView()
   const { activeRole } = useRole()
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [selectedArea, setSelectedArea] = useState<AreaResponseDTO | null>(null)
@@ -139,9 +142,40 @@ export function AreasList({
   }
 
 
+  const renderAcciones = (area: AreaResponseDTO) => hasPermission ? <div className="flex flex-wrap items-center justify-end gap-2 md:justify-center">
+    <Button
+      size="sm"
+      variant="outline"
+      onClick={() => router.push(`/areas/${area.id}`)}
+      className="h-11 md:h-8 border-2 hover:bg-primary hover:text-primary-foreground"
+    >
+      <Edit2 size={16} className="mr-1" />
+      Editar
+    </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => handleDeleteClick(area)}
+        className="h-11 md:h-8 border-2 border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground"
+      >
+        <Trash2 size={16} className="mr-1" />
+        Eliminar
+      </Button>
+  </div> : null
+
+  const resultadoVacio = <div className="flex flex-col items-center justify-center gap-1">
+    <Search size={48} className="opacity-40" />
+    <p className="text-lg font-medium">No se encontraron áreas</p>
+      {hasPermission &&
+        <Link href="/areas/crear">
+          <Button>Crear área</Button>
+        </Link>
+      }
+  </div>
+
   return (
     <div className="w-full bg-background">
-      <div className="p-8 max-w-7xl mx-auto">
+      <div className="min-w-0 p-0 md:p-8 max-w-7xl mx-auto">
         {/* Results Count */}
         <div className="mb-4 text-sm text-muted-foreground">
             {sortedAreas.length > 0 && (
@@ -164,7 +198,13 @@ export function AreasList({
         </div>
 
         {/* Table */}
-        <div className="overflow-x-auto border rounded-xl shadow-sm">
+        <div className={isMobile ? 'min-w-0' : 'min-w-0 overflow-hidden border rounded-xl shadow-sm'}>
+          {isMobile ? sortedAreas.length > 0 ? <div className="min-w-0 space-y-3" role="region" aria-label="Áreas">
+              <div className="grid min-w-0 gap-3">
+              {sortedAreas.map(area => <EntityMobileCard key={area.id} nombre={area.nombre} acciones={renderAcciones(area)} />)}
+              </div>
+            </div> : <div className="rounded-xl border p-6 text-center text-muted-foreground">{resultadoVacio}</div>
+          : <div className="overflow-x-auto">
           <table className="w-full border-collapse">
             <thead className="bg-primary text-primary-foreground">
               <tr>
@@ -188,48 +228,20 @@ export function AreasList({
                   >
                     <td className="px-3 py-1.5 font-medium text-foreground">{area.nombre}</td>
                     <td className="px-3 py-1.5">
-                      {hasPermission && (
-                      <div className="flex items-center justify-center gap-1">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => router.push(`/areas/${area.id}`)}
-                          className="border-2 hover:bg-primary hover:text-primary-foreground"
-                        >
-                          <Edit2 size={16} className="mr-1" />
-                          Editar
-                        </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleDeleteClick(area)}
-                            className="border-2 border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground"
-                          >
-                            <Trash2 size={16} className="mr-1" />
-                            Eliminar
-                          </Button>
-                      </div>
-                      )}
+                      {renderAcciones(area)}
                     </td>
                   </tr>
                 ))
               ) : (
                 <tr>
                   <td colSpan={2} className="px-3 py-6 text-center text-muted-foreground">
-                    <div className="flex flex-col items-center justify-center gap-1">
-                      <Search size={48} className="opacity-40" />
-                      <p className="text-lg font-medium">No se encontraron áreas</p>
-                        {hasPermission &&
-                          <Link href="/areas/crear">
-                            <Button>Crear área</Button>
-                          </Link>
-                        }
-                    </div>
+                    {resultadoVacio}
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
+          </div>}
           <PageNavigation
             page={page}
             totalPages={totalPages}
