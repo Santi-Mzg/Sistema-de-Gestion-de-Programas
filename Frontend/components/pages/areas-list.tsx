@@ -1,4 +1,8 @@
 "use client"
+
+import { EntityListSkeleton } from "@/components/ui/loading-skeletons";
+import { LoadingButton } from "@/components/ui/loading-button";
+
 import { invalidarCambioArea } from "@/lib/invalidacion-consultas";
 
 import { useState, useMemo, useEffect } from "react"
@@ -27,7 +31,6 @@ interface AreasListProps {
   totalElements: number
   onPageChange: (page: number) => void
 }
-
 
 export function AreasList({
   areas = [],
@@ -132,12 +135,7 @@ export function AreasList({
 
   if (!activeRole) {
     return(
-      <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-yellow-700">Cargando datos de las áreas...</p>
-        </div>
-      </div>
+      <EntityListSkeleton entity="areas" role={activeRole} label="Cargando datos de las áreas..." />
     )
   }
 
@@ -282,14 +280,16 @@ export function AreasList({
               >
                 Cancelar
               </Button>
-              <Button
+              <LoadingButton
                 variant="destructive"
                 onClick={handleDeleteConfirm}
                 disabled={isSubmitting}
                 className="bg-destructive"
+                loading={isSubmitting}
+                loadingText="Eliminando..."
               >
-                {isSubmitting ? "Eliminando..." : "Eliminar área"}
-              </Button>
+                Eliminar área
+              </LoadingButton>
             </DialogFooter>
           </DialogContent>
         </Dialog>

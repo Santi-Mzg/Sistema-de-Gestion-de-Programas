@@ -5,6 +5,7 @@ import { useState, useMemo } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
+import { LoadingButton } from "@/components/ui/loading-button"
 import { Input } from "@/components/ui/input"
 import {
   Card,
@@ -313,24 +314,16 @@ export default function SetPasswordPage() {
               )}
 
               {/* Submit Button */}
-              <Button
+              <LoadingButton
                 type="submit"
                 className="w-full"
                 disabled={!canSubmit}
                 size="lg"
+                loading={isLoading}
+                loadingText="Estableciendo..."
               >
-                {isLoading ? (
-                  <span className="flex items-center gap-2">
-                    <span className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    Estableciendo...
-                  </span>
-                ) : (
-                  <span className="flex items-center gap-2">
-                    <ShieldCheck size={18} />
-                    Establecer contraseña
-                  </span>
-                )}
-              </Button>
+                <ShieldCheck size={18} />Establecer contraseña
+              </LoadingButton>
             </form>
           </CardContent>
         </Card>

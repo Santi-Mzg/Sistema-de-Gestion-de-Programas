@@ -1,4 +1,8 @@
 "use client"
+
+import { EntityDetailSkeleton } from "@/components/ui/loading-skeletons";
+import { LoadingButton } from "@/components/ui/loading-button";
+
 import { invalidarEdicionDepartamento } from "@/lib/invalidacion-consultas";
 
 import type React from "react"
@@ -6,7 +10,7 @@ import type React from "react"
 import { useState, useEffect } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { ArrowLeft, Save, User, Building2, AlertCircle } from "lucide-react"
-import { Button } from "@/components/ui/button"
+
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -19,7 +23,6 @@ import { toast } from "@/hooks/use-toast"
 import { useHeader } from "@/context/header-context"
 import axios from "axios"
 import { useQueryClient } from "@tanstack/react-query";
-
 
 export default function EditDepartamentoPage() {
   const { activeRole } = useRole()
@@ -250,23 +253,13 @@ export default function EditDepartamentoPage() {
 
     if (!activeRole) {
     return(
-      <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-yellow-700">Cargando datos del departamento...</p>
-        </div>
-      </div>
+      <EntityDetailSkeleton entity="departamentos" role={activeRole} label="Cargando datos del departamento..." />
     )
   }
 
   if (departamentoQuery.isLoading) {
     return (
-      <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Cargando datos del departamento...</p>
-        </div>
-      </div>
+      <EntityDetailSkeleton entity="departamentos" role={activeRole} label="Cargando datos del departamento..." />
     )
   }
 
@@ -389,15 +382,16 @@ export default function EditDepartamentoPage() {
                   </div>
                   {activeRole === 'SYSTEM_ADMIN' && (
                     <div className="flex gap-3 pt-4 border-t-2 border-border">
-                      <Button
+                      <LoadingButton
                         type="button"
                         onClick={handleSubmit}
                         disabled={isPendingDpto || !formData.nombre}
                         className="flex-1 bg-primary hover:bg-primary/90"
+                        loading={isPendingDpto}
+                        loadingText="Guardando..."
                       >
-                        <Save size={18} className="mr-2" />
-                        {isPendingDpto ? "Guardando..." : "Guardar cambios"}
-                      </Button>
+                        <Save size={18} className="mr-2" />Guardar cambios
+                      </LoadingButton>
                     </div>
                   )}
                 </form>
@@ -436,14 +430,15 @@ export default function EditDepartamentoPage() {
 
                     {activeRole === 'SYSTEM_ADMIN' && (
 
-                      <Button
+                      <LoadingButton
                         onClick={() => setDirectorDialogOpen(true)}
                         className="w-full bg-primary hover:bg-primary/90 py-6 text-base font-semibold"
                         disabled={isPendingDireccion}
+                        loading={isPendingDireccion}
+                        loadingText="Asignando..."
                       >
-                        <User size={18} className="mr-2" />
-                        {isPendingDireccion ? "Asignando..." : "Cambiar dirección"}
-                      </Button>
+                        <User size={18} className="mr-2" />Cambiar dirección
+                      </LoadingButton>
                     )}
                   </div>
                 ) : (
@@ -453,14 +448,15 @@ export default function EditDepartamentoPage() {
                       <p className="text-sm text-muted-foreground">No hay dirección asignada</p>
                     </div>
                     {activeRole === 'SYSTEM_ADMIN' && (
-                      <Button
+                      <LoadingButton
                         onClick={() => setDirectorDialogOpen(true)}
                         className="w-full bg-primary hover:bg-primary/90 py-6 text-base font-semibold"
                         disabled={isPendingDireccion}
+                        loading={isPendingDireccion}
+                        loadingText="Asignando..."
                       >
-                        <User size={18} className="mr-2" />
-                        {isPendingDireccion ? "Asignando..." : "Asignar dirección"}
-                      </Button>
+                        <User size={18} className="mr-2" />Asignar dirección
+                      </LoadingButton>
                     )}
                   </div>
                 )}
@@ -501,14 +497,15 @@ export default function EditDepartamentoPage() {
                     </div>
 
                     {(activeRole === 'DIRECCION_ADMINISTRATIVA' || activeRole === 'SYSTEM_ADMIN') && (
-                      <Button
+                      <LoadingButton
                         onClick={() => setSecretariaDialogOpen(true)}
                         className="w-full bg-primary hover:bg-primary/90 py-6 text-base font-semibold"
                         disabled={isPendingSecretaria}
+                        loading={isPendingSecretaria}
+                        loadingText="Asignando..."
                       >
-                        <User size={18} className="mr-2" />
-                        {isPendingSecretaria ? "Asignando..." : "Cambiar secretaría"}
-                      </Button>
+                        <User size={18} className="mr-2" />Cambiar secretaría
+                      </LoadingButton>
                     )}
                   </div>
                 ) : (
@@ -518,14 +515,15 @@ export default function EditDepartamentoPage() {
                       <p className="text-sm text-muted-foreground">No hay secretaría asignado</p>
                     </div>
                     {(activeRole === 'DIRECCION_ADMINISTRATIVA' || activeRole === 'SYSTEM_ADMIN') && (
-                      <Button
+                      <LoadingButton
                         onClick={() => setSecretariaDialogOpen(true)}
                         className="w-full bg-primary hover:bg-primary/90 py-6 text-base font-semibold"
                         disabled={isPendingSecretaria}
+                        loading={isPendingSecretaria}
+                        loadingText="Asignando..."
                       >
-                        <User size={18} className="mr-2" />
-                        {isPendingSecretaria ? "Asignando..." : "Asignar secretaría"}
-                      </Button>
+                        <User size={18} className="mr-2" />Asignar secretaría
+                      </LoadingButton>
                     )}
                   </div>
                 )}

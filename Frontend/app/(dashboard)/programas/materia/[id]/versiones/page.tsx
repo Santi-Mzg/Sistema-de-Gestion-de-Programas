@@ -1,5 +1,7 @@
 "use client"
 
+import { ProgramListSkeleton } from "@/components/ui/loading-skeletons";
+
 import { getListProgramasMateriaQueryKey, useListProgramasMateria } from "@/app/api/generated/client"
 import { ProgramasList } from "@/components/pages/programas-list"
 import { Button } from "@/components/ui/button"
@@ -50,12 +52,7 @@ export default function ProgramasVersiones() {
   }
 
   if (programasQuery.isPending) {
-    return <div role="status" className="flex min-h-48 items-center justify-center p-6">
-      <div className="text-center">
-        <div aria-hidden="true" className="mx-auto mb-3 size-8 animate-spin rounded-full border-b-2 border-primary" />
-        <p className="text-muted-foreground">Cargando programas de la materia...</p>
-      </div>
-    </div>
+    return <ProgramListSkeleton kind="versiones" role={activeRole} label="Cargando programas de la materia..." />
   }
 
   if (programasQuery.isError) {

@@ -1,8 +1,12 @@
 "use client"
+
+import { EntityCreateSkeleton } from "@/components/ui/loading-skeletons";
+import { LoadingButton } from "@/components/ui/loading-button";
+
 import { invalidarCambioCarrera } from "@/lib/invalidacion-consultas";
 
 import { useEffect } from "react"
-import { Button } from "@/components/ui/button"
+
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { CreateCarreraFormData, CreateCarreraFormInput, createCarreraSchema } from "@/lib/schemas/carrera"
@@ -97,12 +101,7 @@ export function CarreraForm() {
 
   if (!activeDepartamento || !activeDepartamento.departamentoId) {
     return(
-      <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-yellow-700">Cargando...</p>
-        </div>
-      </div>
+      <EntityCreateSkeleton entity="carreras" label="Cargando..." />
     )
   }
 
@@ -195,9 +194,15 @@ export function CarreraForm() {
 
 
         <div className="flex flex-col sm:flex-row gap-3 pt-4">
-          <Button type="submit" disabled={isPending} className="flex-1 bg-primary hover:bg-primary/90">
-            {isPending ? "Creando..." : "Crear"}
-          </Button>
+          <LoadingButton
+            type="submit"
+            disabled={isPending}
+            className="flex-1 bg-primary hover:bg-primary/90"
+            loading={isPending}
+            loadingText="Creando..."
+          >
+            Crear
+          </LoadingButton>
         </div>
       </div>
     </form>

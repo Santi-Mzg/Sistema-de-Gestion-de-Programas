@@ -1,4 +1,8 @@
 "use client"
+
+import { ProgramFormSkeleton } from "@/components/ui/loading-skeletons";
+import { LoadingButton } from "@/components/ui/loading-button";
+
 import { invalidarConsultasPrograma } from "@/lib/invalidacion-consultas";
 
 import { useEffect, useState } from "react"
@@ -23,7 +27,6 @@ import { LabelWithTooltip } from "../ui/label-with-tooltip"
 interface SyllabusFormProps {
   id: number,
 }
-
 
 export function SyllabusSecretariaForm({ id }: SyllabusFormProps) {
   const { activeDepartamento } = useDept()
@@ -100,12 +103,7 @@ export function SyllabusSecretariaForm({ id }: SyllabusFormProps) {
 
   if (programaQuery.isLoading) {
     return (
-      <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Cargando datos del programa...</p>
-        </div>
-      </div>
+      <ProgramFormSkeleton kind="revision" label="Cargando datos del programa..." />
     )
   }
 
@@ -410,14 +408,16 @@ export function SyllabusSecretariaForm({ id }: SyllabusFormProps) {
       {/* ACTION BUTTONS */}
       <div className="flex flex-col gap-3 pt-6 border-t border-border bg-background z-10 p-4 rounded-t-lg sm:flex-row">
 
-        <Button
+        <LoadingButton
           type="button"
           onClick={handleAceptar}
           disabled={isPending}
           className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+          loading={isPending}
+          loadingText="Procesando..."
         >
-          {isPending ? "Procesando..." : "✓ Aprobar"}
-        </Button>
+          ✓ Aprobar
+        </LoadingButton>
         <Button
           type="button"
           onClick={() => setRechazDialogOpen(true)}

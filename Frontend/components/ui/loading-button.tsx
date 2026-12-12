@@ -1,26 +1,17 @@
+"use client"
 
-// "use client"
+import type { ComponentProps } from "react"
+import { Loader2 } from "lucide-react"
+import { Button } from "@/components/ui/button"
 
-// import * as React from "react"
-// import { Loader2 } from "lucide-react"
-// import { Button, type ButtonProps } from "@/components/ui/button"
-// import { cn } from "@/lib/utils"
+type LoadingButtonProps = Omit<ComponentProps<typeof Button>, "asChild"> & {
+  loading?: boolean
+  loadingText?: string
+}
 
-// interface LoadingButtonProps extends ButtonProps {
-//   loading?: boolean
-//   loadingText?: string
-// }
-
-// const LoadingButton = React.forwardRef<HTMLButtonElement, LoadingButtonProps>(
-//   ({ className, children, loading = false, loadingText, disabled, ...props }, ref) => {
-//     return (
-//       <Button className={cn(className)} disabled={disabled || loading} ref={ref} {...props}>
-//         {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-//         {loading ? loadingText || "Loading..." : children}
-//       </Button>
-//     )
-//   },
-// )
-// LoadingButton.displayName = "LoadingButton"
-
-// export { LoadingButton }
+export function LoadingButton({ children, loading = false, loadingText, disabled, ...props }: LoadingButtonProps) {
+  return <Button {...props} disabled={disabled || loading} aria-busy={loading || undefined}>
+    {loading && <Loader2 aria-hidden="true" className="size-4 shrink-0 motion-safe:animate-spin" />}
+    {loading ? loadingText ?? children : children}
+  </Button>
+}

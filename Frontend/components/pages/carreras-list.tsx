@@ -1,4 +1,8 @@
 "use client"
+
+import { EntityListSkeleton } from "@/components/ui/loading-skeletons";
+import { LoadingButton } from "@/components/ui/loading-button";
+
 import { invalidarCambioCarrera } from "@/lib/invalidacion-consultas";
 
 import { useState, useMemo, useEffect } from "react"
@@ -19,7 +23,6 @@ import axios from "axios"
 import { useQueryClient } from "@tanstack/react-query";
 import { PageNavigation } from "../nav/page-nav"
 
-
 interface CarrerasListProps {
   carreras?: CarreraResponseDTO[]
   page: number
@@ -28,7 +31,6 @@ interface CarrerasListProps {
   totalElements: number
   onPageChange: (page: number) => void
 }
-
 
 export function CarrerasList({ 
   carreras = [],
@@ -138,12 +140,7 @@ export function CarrerasList({
 
   if (!activeRole) {
     return(
-      <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-yellow-700">Cargando datos de las carreras...</p>
-        </div>
-      </div>
+      <EntityListSkeleton entity="carreras" role={activeRole} label="Cargando datos de las carreras..." />
     )
   }
 
@@ -302,14 +299,16 @@ export function CarrerasList({
               >
                 Cancelar
               </Button>
-              <Button
+              <LoadingButton
                 variant="destructive"
                 onClick={handleDeleteConfirm}
                 disabled={isSubmitting}
                 className="bg-destructive"
+                loading={isSubmitting}
+                loadingText="Eliminando..."
               >
-                {isSubmitting ? "Eliminando..." : "Eliminar carrera"}
-              </Button>
+                Eliminar carrera
+              </LoadingButton>
             </DialogFooter>
           </DialogContent>
         </Dialog>

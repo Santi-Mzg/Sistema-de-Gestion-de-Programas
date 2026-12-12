@@ -10,6 +10,8 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { PageNavigation } from '@/components/nav/page-nav';
 import { useMobileView } from '@/hooks/use-mobile-view';
+import { MissingProgramsSkeleton } from "@/components/ui/loading-skeletons";
+import { RefreshIndicator } from '@/components/ui/loading-spinner';
 
 export function MateriasSinProgramaCard({ deptId, rol }: { deptId: number; rol: Rol }) {
   const isMobile = useMobileView();
@@ -44,7 +46,8 @@ export function MateriasSinProgramaCard({ deptId, rol }: { deptId: number; rol: 
         <Input aria-label="Buscar materias sin programa" placeholder="Buscar por nombre o código..."
           value={search} className="pl-10" onChange={event => { setSearch(event.target.value); setPage(0); }} />
       </div>
-      {query.isLoading ? <p className="py-6 text-center text-muted-foreground">Cargando materias...</p>
+      <RefreshIndicator active={query.isFetching && query.data !== undefined} text="Actualizando materias..." />
+      {query.isLoading ? <MissingProgramsSkeleton role={rol} label="Cargando materias..." rows={3} />
         : query.isError ? <div role="alert" className="flex flex-col items-start gap-2 rounded-lg border border-destructive/20 bg-destructive/5 p-4 text-destructive md:flex-row md:items-center">
           <AlertCircle size={20} className="shrink-0" /><p>No se pudieron cargar las materias sin programa.</p>
           <Button variant="outline" onClick={() => query.refetch()}>Reintentar</Button>

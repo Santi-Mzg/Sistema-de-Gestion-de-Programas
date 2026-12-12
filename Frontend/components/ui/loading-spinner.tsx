@@ -26,9 +26,14 @@ export default function LoadingSpinner({ size = "md", className, text }: Loading
   }
 
   return (
-    <div className={cn("flex items-center justify-center gap-2", className)}>
-      <Loader2 className={cn("animate-spin text-primary", sizeClasses[size])} />
-      {text && <span className={cn("text-muted-foreground", textSizeClasses[size])}>{text}</span>}
+    <div role="status" aria-live="polite" className={cn("flex items-center justify-center gap-2", className)}>
+      <Loader2 aria-hidden="true" className={cn("shrink-0 text-primary motion-safe:animate-spin", sizeClasses[size])} />
+      <span className={text ? cn("text-muted-foreground", textSizeClasses[size]) : "sr-only"}>{text ?? "Cargando..."}</span>
     </div>
   )
+}
+
+export function RefreshIndicator({ active, text = "Actualizando..." }: { active?: boolean; text?: string }) {
+  if (!active) return null
+  return <LoadingSpinner size="sm" text={text} className="mb-3 justify-start [&>span]:text-xs" />
 }

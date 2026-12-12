@@ -1,5 +1,8 @@
 "use client"
 
+import { EntityListSkeleton } from "@/components/ui/loading-skeletons";
+import { RefreshIndicator } from "@/components/ui/loading-spinner";
+
 import { getListUsersDepartamentoQueryKey, useListUsersDepartamento } from "@/app/api/generated/client";
 import { UserResponseDTO, Rol } from "@/app/api/generated/model";
 import { UsuariosList } from "@/components/pages/usuarios-list";
@@ -96,13 +99,9 @@ export default function Usuarios() {
             </Button>
           }
         </div>
+        <RefreshIndicator active={usuariosQuery.isFetching && usuariosQuery.data !== undefined} text="Actualizando usuarios..." />
         {!isReady && (
-          <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-            <div className="text-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-              <p className="text-yellow-700">Cargando usuarios...</p>
-            </div>  
-          </div>
+          <EntityListSkeleton entity="usuarios" role={activeRole} label="Cargando usuarios..." />
         ) || (
           <UsuariosList 
             usuarios={usuarios}

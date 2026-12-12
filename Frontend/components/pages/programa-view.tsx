@@ -1,5 +1,7 @@
 "use client"
 
+import { ProgramFormSkeleton } from "@/components/ui/loading-skeletons";
+
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -21,7 +23,6 @@ import { getProgramStateLabel } from "@/lib/utils"
 interface SyllabusFormProps {
   id: number,
 }
-
 
 export function SyllabusView({ id }: SyllabusFormProps) {
   const router = useRouter();
@@ -54,12 +55,7 @@ export function SyllabusView({ id }: SyllabusFormProps) {
 
   if (programaQuery.isLoading) {
     return (
-      <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Cargando datos del programa...</p>
-        </div>
-      </div>
+      <ProgramFormSkeleton kind="consulta" label="Cargando datos del programa..." />
     )
   }
 

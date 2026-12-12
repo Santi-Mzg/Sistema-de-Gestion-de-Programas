@@ -1,10 +1,13 @@
 "use client"
+
+import { LoadingButton } from "@/components/ui/loading-button";
+
 import { invalidarCambioDepartamento } from "@/lib/invalidacion-consultas";
 
 import { useEffect } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Button } from "@/components/ui/button"
+
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useCreateDepartamento } from "@/app/api/generated/client"
@@ -156,9 +159,15 @@ export function DepartamentoForm() {
         </div>
 
         <div className="flex flex-col sm:flex-row gap-3 pt-4">
-          <Button type="submit" disabled={isPending} className="flex-1 bg-primary hover:bg-primary/90">
-            {isPending ? "Creando..." : "Crear"}
-          </Button>
+          <LoadingButton
+            type="submit"
+            disabled={isPending}
+            className="flex-1 bg-primary hover:bg-primary/90"
+            loading={isPending}
+            loadingText="Creando..."
+          >
+            Crear
+          </LoadingButton>
         </div>
       </div>
     </form>

@@ -1,5 +1,8 @@
 "use client"
 
+import { EntityListSkeleton } from "@/components/ui/loading-skeletons";
+import { RefreshIndicator } from "@/components/ui/loading-spinner";
+
 import { getListMateriasDepartamentoQueryKey, useListMateriasDepartamento } from "@/app/api/generated/client";
 import { MateriaResponseDTO, Rol } from "@/app/api/generated/model";
 import { MateriasList } from "@/components/pages/materias-list";
@@ -97,13 +100,9 @@ export default function Materias() {
             </Button>
           }
         </div>
+        <RefreshIndicator active={materiasQuery.isFetching && materiasQuery.data !== undefined} text="Actualizando materias..." />
         {!isReady && (
-          <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-            <div className="text-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-              <p className="text-yellow-700">Cargando materias...</p>
-            </div>  
-          </div>
+          <EntityListSkeleton entity="materias" role={activeRole} label="Cargando materias..." />
         ) || (
           <MateriasList 
             materias={materias}

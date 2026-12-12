@@ -1,5 +1,8 @@
 "use client"
 
+import { LoadingButton } from "@/components/ui/loading-button";
+import { OptionsSkeleton } from "@/components/ui/loading-skeletons";
+
 import { useState } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
@@ -51,7 +54,7 @@ export function PDFGeneratorDialog({
         </DialogHeader>
 
         <div className="min-w-0 space-y-4 py-4">
-          {cargando ? <p role="status" className="text-sm text-muted-foreground">Cargando planes...</p>
+          {cargando ? <OptionsSkeleton kind="planes" label="Cargando planes..." />
             : error ? <div className="space-y-2">
               <p role="alert" className="text-sm text-destructive">No se pudieron cargar los planes del programa.</p>
               <Button type="button" variant="outline" onClick={onReintentar}>Reintentar</Button>
@@ -84,9 +87,15 @@ export function PDFGeneratorDialog({
           <Button type="button" variant="outline" disabled={generando} onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button type="button" onClick={handleConfirm} disabled={!puedeGenerar}>
-            {generando ? "Generando..." : "Generar PDF"}
-          </Button>
+          <LoadingButton
+            type="button"
+            onClick={handleConfirm}
+            disabled={!puedeGenerar}
+            loading={generando}
+            loadingText="Generando..."
+          >
+            Generar PDF
+          </LoadingButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

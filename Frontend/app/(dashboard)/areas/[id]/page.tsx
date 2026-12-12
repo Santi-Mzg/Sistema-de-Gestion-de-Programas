@@ -1,4 +1,8 @@
 "use client"
+
+import { EntityDetailSkeleton } from "@/components/ui/loading-skeletons";
+import { LoadingButton } from "@/components/ui/loading-button";
+
 import { invalidarCoordinacionArea, invalidarCambioArea } from "@/lib/invalidacion-consultas";
 
 import type React from "react"
@@ -26,8 +30,6 @@ import { useHeader } from "@/context/header-context"
 import { toast } from "@/hooks/use-toast"
 import axios from "axios"
 import { useQueryClient } from "@tanstack/react-query";
-
-
 
 import { UserSelectorDialog } from '@/components/modals/user-selector-dialog';
 
@@ -162,23 +164,13 @@ export default function EditAreaPage() {
 
   if (!activeDepartamento || !activeDepartamento.departamentoId || !activeRole) {
     return(
-      <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-yellow-700">Cargando datos del área...</p>
-        </div>
-      </div>
+      <EntityDetailSkeleton entity="areas" role={activeRole} label="Cargando datos del área..." />
     )
   }
 
   if (areaQuery.isLoading) {
     return (
-      <div className="p-8 max-w-7xl mx-auto flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Cargando datos del área...</p>
-        </div>
-      </div>
+      <EntityDetailSkeleton entity="areas" role={activeRole} label="Cargando datos del área..." />
     )
   }
 
@@ -237,15 +229,16 @@ export default function EditAreaPage() {
 
                   {havePermissions && (
                     <div className="flex gap-3 pt-4 border-t-2 border-border">
-                      <Button
+                      <LoadingButton
                         type="button"
                         onClick={handleSubmit}
                         disabled={isPending || !formData.nombre}
                         className="flex-1 bg-primary hover:bg-primary/90"
+                        loading={isPending}
+                        loadingText="Guardando..."
                       >
-                        <Save size={18} className="mr-2" />
-                        {isPending ? "Guardando..." : "Guardar cambios"}
-                      </Button>
+                        <Save size={18} className="mr-2" />Guardar cambios
+                      </LoadingButton>
                     </div>
                   )}
                 </form>
@@ -282,14 +275,15 @@ export default function EditAreaPage() {
                     </div>
 
                     {havePermissions && (
-                      <div className="space-y-3"><Button
+                      <div className="space-y-3"><LoadingButton
                         onClick={() => setSelectorOpen(true)}
                         className="w-full bg-primary hover:bg-primary/90 py-6 text-base font-semibold"
                         disabled={asignacion.isPending}
+                        loading={asignacion.isPending}
+                        loadingText="Asignando..."
                       >
-                        <User size={18} className="mr-2" />
-                        {asignacion.isPending ? "Asignando..." : "Cambiar coordinador"}
-                      </Button>
+                        <User size={18} className="mr-2" />Cambiar coordinador
+                      </LoadingButton>
                       <Button variant="outline" className="w-full py-6 text-base font-semibold" onClick={() => asignar(null)} disabled={asignacion.isPending}>Desasignar coordinador</Button>
                       </div>
                     )}
@@ -301,14 +295,15 @@ export default function EditAreaPage() {
                       <p className="text-sm text-muted-foreground">No hay coordinador asignado</p>
                     </div>
                     {havePermissions && (
-                      <Button
+                      <LoadingButton
                         onClick={() => setSelectorOpen(true)}
                         className="w-full bg-primary hover:bg-primary/90 py-6 text-base font-semibold"
                         disabled={asignacion.isPending}
+                        loading={asignacion.isPending}
+                        loadingText="Asignando..."
                       >
-                        <User size={18} className="mr-2" />
-                        {asignacion.isPending ? "Asignando..." : "Asignar coordinador"}
-                      </Button>
+                        <User size={18} className="mr-2" />Asignar coordinador
+                      </LoadingButton>
                     )}
                   </div>
                 )}

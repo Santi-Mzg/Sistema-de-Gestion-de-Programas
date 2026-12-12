@@ -1,5 +1,7 @@
 "use client"
 
+import { LoadingButton } from "@/components/ui/loading-button";
+
 import {
   Dialog,
   DialogContent,
@@ -76,9 +78,15 @@ export function CargarProgramaVigenteDialog({
           <Button variant="outline" onClick={onCancel} disabled={isLoading} className="flex-1 bg-transparent">
             Cancelar
           </Button>
-          <Button onClick={onConfirm} disabled={isLoading} className="flex-1 bg-primary hover:bg-primary/90">
-            {isLoading ? "Cargando..." : "Sí, cargar programa"}
-          </Button>
+          <LoadingButton
+            onClick={onConfirm}
+            disabled={isLoading}
+            className="flex-1 bg-primary hover:bg-primary/90"
+            loading={isLoading}
+            loadingText="Cargando..."
+          >
+            Sí, cargar programa
+          </LoadingButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

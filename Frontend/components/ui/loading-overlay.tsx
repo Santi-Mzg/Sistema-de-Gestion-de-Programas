@@ -2,7 +2,7 @@
 "use client"
 
 import { cn } from "@/lib/utils"
-import { Loader2 } from "lucide-react"
+import LoadingSpinner from "@/components/ui/loading-spinner"
 
 interface LoadingOverlayProps {
   isLoading: boolean
@@ -14,18 +14,12 @@ interface LoadingOverlayProps {
 
 export default function LoadingOverlay({
   isLoading,
-  message = "Loading...",
+  message = "Cargando...",
   className,
   size = "md",
   variant = "overlay",
 }: LoadingOverlayProps) {
   if (!isLoading) return null
-
-  const sizeClasses = {
-    sm: "h-4 w-4",
-    md: "h-6 w-6",
-    lg: "h-8 w-8",
-  }
 
   const variantClasses = {
     overlay: "fixed inset-0 z-50 bg-background/50 backdrop-blur-sm",
@@ -35,16 +29,7 @@ export default function LoadingOverlay({
 
   return (
     <div className={cn(variantClasses[variant], "flex items-center justify-center", className)}>
-      <div className="flex flex-col items-center gap-3">
-        <Loader2 className={cn("animate-spin text-primary", sizeClasses[size])} />
-        {message && (
-          <p
-            className={cn("text-foreground", size === "sm" ? "text-sm" : size === "lg" ? "text-lg" : "text-base")}
-          >
-            {message}
-          </p>
-        )}
-      </div>
+      <LoadingSpinner size={size} text={message} className="flex-col gap-3" />
     </div>
   )
 }

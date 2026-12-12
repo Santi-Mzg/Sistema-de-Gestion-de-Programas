@@ -1,11 +1,13 @@
 "use client"
 
+import { LoadingButton } from "@/components/ui/loading-button";
+
 import axios from "axios"
 import { useContext, useState } from "react"
 import Link from "next/link"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Button } from "@/components/ui/button"
+
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { AlertCircle, Eye, EyeOff } from "lucide-react"
@@ -137,9 +139,16 @@ export default function LoginPage() {
               </div>
 
               {/* Submit Button */}
-              <Button type="submit" className="w-full" disabled={isLoading} size="lg">
-                {isLoading ? "Iniciando sesión..." : "Iniciar sesión"}
-              </Button>
+              <LoadingButton
+                type="submit"
+                className="w-full"
+                disabled={isLoading}
+                size="lg"
+                loading={isLoading}
+                loadingText="Iniciando sesión..."
+              >
+                Iniciar sesión
+              </LoadingButton>
 
               {/* Forgot Password Link */}
               <div className="text-center">

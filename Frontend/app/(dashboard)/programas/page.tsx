@@ -1,5 +1,8 @@
 "use client"
 
+import { ProgramListSkeleton } from "@/components/ui/loading-skeletons";
+import { RefreshIndicator } from "@/components/ui/loading-spinner";
+
 import { ProgramasList } from "@/components/pages/programas-list";
 import { EstadoPrograma, Rol } from "../../api/generated/model";
 import { getGetAniosProgramasQueryKey, getListProgramasCoordinacionQueryKey, getListProgramasQueryKey, useGetAniosProgramas, useListProgramas, useListProgramasCoordinacion } from "../../api/generated/client";
@@ -13,7 +16,6 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { cn, getProgramStateLabel } from "@/lib/utils";
 import { singleLineFieldStyles } from "@/lib/form-field-styles";
-
 
 export default function Programas() {
 
@@ -150,15 +152,11 @@ export default function Programas() {
           <Button variant="outline" size="sm" onClick={() => { void aniosQuery.refetch() }}>Reintentar años</Button>
         </div>}
       </div>
+      <RefreshIndicator active={consulta.isFetching && consulta.data !== undefined} text="Actualizando programas..." />
       {consulta.isError ? <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive/20 bg-destructive/5 p-4">
         <p className="flex-1 text-destructive">No se pudieron cargar los programas del año {anio}.</p>
         <Button variant="outline" onClick={() => { void consulta.refetch() }}>Reintentar</Button>
-      </div> : !isReady ? <div role="status" className="flex min-h-48 items-center justify-center p-6">
-        <div className="text-center">
-          <div aria-hidden="true" className="mx-auto mb-3 size-8 animate-spin rounded-full border-b-2 border-primary" />
-          <p className="text-muted-foreground">Cargando programas de {anio}...</p>
-        </div>
-      </div> : isCoordinacion ? <ProgramasListCoordinador
+      </div> : !isReady ? <ProgramListSkeleton kind={isCoordinacion ? "coordinacion" : "listado"} role={activeRole} label={`Cargando programas de ${anio}...`} /> : isCoordinacion ? <ProgramasListCoordinador
         programas={programasCoordinacionQuery.data?.content ?? []} anio={anio}
         page={page} pageSize={pageSize} totalPages={consulta.data?.totalPages ?? 0}
         totalElements={consulta.data?.totalElements ?? 0} filterCarreraPlan={carrera} onPageChange={setPage}

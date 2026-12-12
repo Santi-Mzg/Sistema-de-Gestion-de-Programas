@@ -13,6 +13,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { UserResponseDTO } from "@/app/api/generated/model"
+import { OptionsSkeleton } from "@/components/ui/loading-skeletons";
 
 interface UserSelectorDialogProps {
   open: boolean
@@ -103,7 +104,7 @@ export function UserSelectorDialog({
         {/* Users */}
         <div className="flex-1 overflow-y-auto space-y-2 min-h-[300px]">
           {isLoading ? (
-            <p className="text-center text-muted-foreground">Cargando usuarios...</p>
+            <OptionsSkeleton kind="usuarios" label="Cargando usuarios..." />
           ) : filteredUsers.length > 0 ? (
             filteredUsers.map((user) => {
               const isSelected = selectedUser?.id === user.id

@@ -1,4 +1,7 @@
 "use client"
+
+import { OptionsSkeleton } from "@/components/ui/loading-skeletons";
+
 import { useState, useEffect, useMemo, useCallback } from "react"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -349,10 +352,7 @@ export const ProgramaCarreraCreateBlock = React.memo(function ProgramaCarreraBlo
       </div>
 
       {materiasQuery.isLoading ? (
-          <div className="text-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-              <p className="text-muted-foreground">Cargando materias...</p>
-          </div>
+          <OptionsSkeleton kind="correlativas" label="Cargando materias..." />
       ) : materiasQuery.error ? (
           <div className="flex items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-lg">
             <AlertCircle className="text-red-600" size={24} />
