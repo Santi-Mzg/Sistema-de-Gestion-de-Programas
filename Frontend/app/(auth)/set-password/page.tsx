@@ -1,11 +1,12 @@
 "use client"
 
 import type React from "react"
-import { useState, useMemo } from "react"
+import { Suspense, useState, useMemo } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { LoadingButton } from "@/components/ui/loading-button"
+import LoadingSpinner from "@/components/ui/loading-spinner"
 import { Input } from "@/components/ui/input"
 import {
   Card,
@@ -42,6 +43,14 @@ const passwordRequirements: PasswordRequirement[] = [
 ]
 
 export default function SetPasswordPage() {
+  return (
+    <Suspense fallback={<LoadingSpinner text="Cargando formulario..." className="p-4" />}>
+      <SetPasswordContent />
+    </Suspense>
+  )
+}
+
+function SetPasswordContent() {
   const searchParams = useSearchParams()
   const token = searchParams.get("token")
 
@@ -329,7 +338,7 @@ export default function SetPasswordPage() {
         </Card>
 
         {/* Footer */}
-        <p className="text-center text-xs text-muted-foreground mt-6">
+        <div className="text-center text-xs text-muted-foreground mt-6">
           © 2026 Universidad Nacional del Sur
 
           <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
@@ -345,7 +354,7 @@ export default function SetPasswordPage() {
               Acerca del sistema
             </button>
           </div>
-        </p>
+        </div>
       </div>
     </div>
   )
