@@ -3,7 +3,7 @@
 import { LoadingButton } from "@/components/ui/loading-button";
 
 import axios from "axios"
-import { useContext, useState } from "react"
+import { useState } from "react"
 import Link from "next/link"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -11,16 +11,13 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { AlertCircle, Eye, EyeOff } from "lucide-react"
-import { useRouter } from "next/navigation"
 import { loginSchema, type LoginFormData } from "@/lib/schemas/auth"
 import { useLoginFlow } from "@/hooks/use-login"
 import { AboutDialog } from "@/components/modals/about-dialog"
 
 export default function LoginPage() {
-  const { login } = useLoginFlow()
-  const router = useRouter()
+  const { login, isLoading } = useLoginFlow()
   const [showPassword, setShowPassword] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
   const [backendError, setBackendError] = useState<string | null>(null)
   const [isAboutDialogOpen, setIsAboutDialogOpen] = useState(false)
   const {
@@ -32,14 +29,12 @@ export default function LoginPage() {
   })
 
   const onSubmit = async (formData: LoginFormData) => {
-    setIsLoading(true)
+    setBackendError(null)
     try {
       await login({
         legajo: formData.legajo,
         password: formData.password,
       })
-
-      router.push("/")
     } catch (error: unknown) {
       const errorMessage =
         axios.isAxiosError(error)
@@ -47,8 +42,6 @@ export default function LoginPage() {
           : "Error al iniciar sesión"
       setBackendError(errorMessage)
       console.error("Error al iniciar sesión:", error)
-    } finally {
-      setIsLoading(false)
     }
   }
 
@@ -62,7 +55,7 @@ export default function LoginPage() {
       <div className="w-full max-w-md">
         {/* Logo/Header */}
         <div className="p-4 border-sidebar-border/50 shrink-0">
-          <Link href="/">
+          <Link href="/" prefetch={false}>
             <div className=" text-center">
               <div className="flex items-center justify-center">
                 <h1 className="text-5xl font-bold italic">Sílabus-</h1>
@@ -87,7 +80,7 @@ export default function LoginPage() {
                 <div className="flex gap-3 p-3 bg-destructive/10 border-2 border-destructive rounded-lg">
                   <AlertCircle className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
                   <div className="flex-1">
-                    <p className="text-sm font-medium text-destructive">Credenciales inválidas</p>
+                    <p className="text-sm font-medium text-destructive">No se pudo completar el inicio de sesión</p>
                     <p className="text-xs text-destructive/90">{backendError}</p>
                   </div>
                 </div>
@@ -161,7 +154,7 @@ export default function LoginPage() {
         </Card>
 
         {/* Footer */}
-        <p className="text-center text-xs text-muted-foreground mt-6">
+        <div className="text-center text-xs text-muted-foreground mt-6">
           © 2026 Universidad Nacional del Sur
 
           <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
@@ -177,7 +170,7 @@ export default function LoginPage() {
               Acerca del sistema
             </button>
           </div>
-        </p>
+        </div>
       </div>
     </div>
   )

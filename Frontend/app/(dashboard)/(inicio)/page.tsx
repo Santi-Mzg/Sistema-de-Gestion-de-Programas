@@ -7,7 +7,7 @@ import { DocenteDashboard } from "@/components/dashboards/docente-dashboard"
 import { CoordinadorDashboard } from "@/components/dashboards/coordinador-dashboard"
 import { SecretarioDashboard } from "@/components/dashboards/secretario-dashboard"
 import { useRole } from "@/context/role-context"
-import { Rol } from "../api/generated/model"
+import { Rol } from "@/app/api/generated/model"
 import { useDept } from "@/context/dept-context"
 import { DirAdminDashboard } from "@/components/dashboards/dir-admin-dashboard"
 
