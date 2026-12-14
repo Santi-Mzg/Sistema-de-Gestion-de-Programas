@@ -4,9 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
 import "../styles/globals.css"
 import { Providers } from "../providers/providers"
-import { RoleProvider } from "@/context/role-context"
-import { AuthProvider } from "@/context/auth-context"
-import { DepartamentoProvider } from "@/context/dept-context"
+import { SessionProvider } from "@/providers/session-provider"
 import { Toaster } from "@/components/ui/toaster"
 import { HeaderProvider } from "@/context/header-context"
 
@@ -44,18 +42,14 @@ export default function RootLayout({
   return (
     <html lang="es" suppressHydrationWarning={true}>
       <body className={`font-sans antialiased`}>
-          <Providers>          
-            <AuthProvider>
-              <DepartamentoProvider >
-                <RoleProvider >
-                  <HeaderProvider>
-                    {children}
-                    <Toaster />
-                  </HeaderProvider>
-                </RoleProvider>
-              </DepartamentoProvider>
-            </AuthProvider>
-          </Providers>
+        <Providers>
+          <SessionProvider>
+            <HeaderProvider>
+              {children}
+              <Toaster />
+            </HeaderProvider>
+          </SessionProvider>
+        </Providers>
         <Analytics />
       </body>
     </html>
