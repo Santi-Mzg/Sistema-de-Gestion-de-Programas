@@ -76,6 +76,7 @@ public class SecurityConfig {
                                 "/api/auth/login",
                                 "/api/auth/forgot-password",
                                 "/api/auth/set-password",
+                                "/api/auth/resend-activation",
                                 "/actuator/health",
                                 "/actuator/health/liveness",
                                 "/v3/api-docs/**",
