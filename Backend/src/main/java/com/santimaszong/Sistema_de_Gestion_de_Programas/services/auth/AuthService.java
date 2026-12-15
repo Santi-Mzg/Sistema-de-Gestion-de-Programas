@@ -2,6 +2,7 @@ package com.santimaszong.Sistema_de_Gestion_de_Programas.services.auth;
 
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.dto.auth.ForgotPasswordRequest;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.dto.auth.ResetPasswordRequest;
+import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.dto.auth.ResendActivationRequest;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.entities.PasswordTokenEntity;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.entities.UsuarioDepartamentoEntity;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.enums.TokenType;
@@ -29,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Base64;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -71,12 +73,16 @@ public class AuthService {
 
     @Transactional
     public void setPassword(ResetPasswordRequest req) {
-        PasswordTokenEntity token = tokenRepo.findByTokenHash(DigestUtils.sha256Hex(req.token()))
-                .orElseThrow(() -> new EntityNotFoundException("Token no encontrado"));
+        if (req.token() == null || req.token().isBlank()) throw enlaceInvalido();
+        String hash = DigestUtils.sha256Hex(req.token());
+        // Buscar solo el ID evita cargar un token obsoleto antes de adquirir el bloqueo.
+        Long userId = tokenRepo.findUserIdByTokenHash(hash).orElseThrow(this::enlaceInvalido);
+        UserEntity user = userRepo.findForUpdateById(userId).orElseThrow(this::enlaceInvalido);
+        PasswordTokenEntity token = tokenRepo.findByTokenHash(hash).orElseThrow(this::enlaceInvalido);
 
-        if(token.isExpired() || token.isUsed()) throw  new IllegalStateException("Token no válido");
-        
-        UserEntity user = token.getUser();
+        if (token.isExpired() || token.isUsed()) throw enlaceInvalido();
+        if (token.getType() == TokenType.SET_PASSWORD && (user.isEnabled() || user.getPassword() != null))
+            throw enlaceInvalido();
 
         boolean tieneDepartamentoActivo =
                 user.getDepartamentos().stream()
@@ -100,6 +106,45 @@ public class AuthService {
         token.setExpiresAt(LocalDateTime.now());
 
         userRepo.save(user);
+    }
+
+    @Transactional
+    public void resendActivation(ResendActivationRequest req) {
+        if (req.legajo() == null || !req.legajo().trim().matches("\\d+"))
+            throw new IllegalStateException("Ingrese un legajo válido.");
+
+        Long userId = userRepo.findIdByLegajo(req.legajo().trim()).orElse(null);
+        if (userId == null) return;
+        // Mismo bloqueo que al consumir el enlace: serializa activación y reenvíos.
+        UserEntity user = userRepo.findForUpdateById(userId).orElse(null);
+        if (user == null || user.isEnabled() || user.getPassword() != null) return;
+
+        Set<String> emails = user.getDepartamentos().stream()
+                .filter(UsuarioDepartamentoEntity::isActivo)
+                .map(UsuarioDepartamentoEntity::getEmail)
+                .filter(Objects::nonNull)
+                .map(String::trim)
+                .filter(email -> !email.isEmpty())
+                .collect(Collectors.toSet());
+        if (emails.isEmpty()) return;
+
+        tokenRepository.invalidateUnusedByUserIdAndType(userId, TokenType.SET_PASSWORD);
+        LocalDateTime now = LocalDateTime.now();
+        String rawToken = generateRawToken();
+        PasswordTokenEntity token = new PasswordTokenEntity();
+        token.setUser(user);
+        token.setTokenHash(DigestUtils.sha256Hex(rawToken));
+        token.setType(TokenType.SET_PASSWORD);
+        token.setCreatedAt(now);
+        token.setExpiresAt(now.plusHours(1));
+        token.setUsed(false);
+        tokenRepository.save(token);
+
+        for (String email : emails) emailService.sendEmailNuevoUsuario(email, rawToken);
+    }
+
+    private IllegalStateException enlaceInvalido() {
+        return new IllegalStateException("El enlace no es válido, venció o ya fue utilizado.");
     }
 
     @Transactional

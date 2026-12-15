@@ -2,6 +2,7 @@ package com.santimaszong.Sistema_de_Gestion_de_Programas.controller;
 
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.dto.auth.ForgotPasswordRequest;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.dto.auth.ResetPasswordRequest;
+import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.dto.auth.ResendActivationRequest;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.enums.Rol;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -51,6 +52,13 @@ public class AuthController {
     public ResponseEntity<?> forgotPassword(@RequestBody ForgotPasswordRequest req) {
         authService.forgotPassword(req);
         return ResponseEntity.ok("Cambio de contraseña solicitado.");
+    }
+
+    @PostMapping("/resend-activation")
+    public ResponseEntity<?> resendActivation(@RequestBody ResendActivationRequest req) {
+        authService.resendActivation(req);
+        return ResponseEntity.ok(Collections.singletonMap("message",
+                "Si la cuenta está pendiente de activación y tiene un acceso activo, recibirá un nuevo enlace en sus correos registrados."));
     }
 
 }
