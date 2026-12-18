@@ -1,5 +1,7 @@
 "use client"
 
+import { getFormFieldErrors, formErrorMessage } from "@/lib/form-errors"
+
 import { EntityCreateSkeleton } from "@/components/ui/loading-skeletons";
 import { LoadingButton } from "@/components/ui/loading-button";
 
@@ -21,10 +23,9 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { useRole } from "@/context/role-context"
 import { useQueryClient } from "@tanstack/react-query";
-import axios from "axios"
 import { useHeader } from "@/context/header-context"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { CreateMateriaFormData, createMateriaSchema } from "@/lib/schemas/materia"
 
 export function MateriaForm() {
@@ -43,13 +44,17 @@ export function MateriaForm() {
     })
   }, [])
 
-  const { 
-    register, 
-    handleSubmit, 
-    formState: { errors }, 
+  const {
+    register,
+    control,
+    setError,
+    handleSubmit,
+    formState: { errors },
     reset,
     setValue
   } = useForm<CreateMateriaFormData>({
+    mode: "onTouched",
+    defaultValues: { nombre: "", codigo: "" },
     resolver: zodResolver(createMateriaSchema)
   })
 
@@ -88,38 +93,35 @@ export function MateriaForm() {
 
           await invalidarCambioMateria(queryClient, { departamentoId: activeDepartamento!.departamentoId! });
 
-          router.push('/materias'); 
+          router.push('/materias');
 
         },
         onError: (error: unknown) => {
-
-          let errorMessage = "Ocurrió un error inesperado";
-
-          if (axios.isAxiosError(error)) {
-            const backendError = error.response?.data;
-            
-            errorMessage = backendError?.errors?.Error || 
-                          backendError?.message || 
-                          "Ocurrió un error inesperado";
-          } else if (error instanceof Error) {
-            errorMessage = error.message;
-          }
+        const fields = getFormFieldErrors(error, Object.keys(createMateriaSchema.shape));
+        if (Object.keys(fields).length) {
+          for (const field of Object.keys(fields)) setError(field as keyof typeof createMateriaSchema.shape, { type: "server", message: fields[field] });
+          return;
+        }
 
           toast({
             title: "✗ Error",
-            description: errorMessage,
+            description: formErrorMessage(error, "Ocurrió un error inesperado", "summary"),
             variant: "destructive",
           })
         },
       }
   });
-  
+
+  const values = useWatch({ control })
+  const datosValidos = createMateriaSchema.safeParse(values).success
+
   const onSubmit = (formData: CreateMateriaFormData) => {
-    mutate({ 
+    if (isPending) return
+    mutate({
       data: formData
-    }); 
+    });
   }
-  
+
   if (!activeDepartamento || !activeDepartamento.departamentoId) {
     return(
       <EntityCreateSkeleton entity="materias" label="Cargando..." />
@@ -160,7 +162,8 @@ export function MateriaForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
+      <fieldset disabled={isPending} className="min-w-0 space-y-6">
       <div className="border-l-4 border-primary px-6 py-4 bg-primary/5 rounded-r-lg space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 [&>*]:min-w-0">
           <div className="space-y-2">
@@ -171,8 +174,10 @@ export function MateriaForm() {
               id="nombre"
               {...register("nombre")}
               className={`border-2 focus:border-primary ${errors.nombre ? "border-red-500" : "border-border"}`}
+            aria-invalid={!!errors.nombre}
+              aria-describedby={errors.nombre ? "nombre-error" : undefined}
             />
-            {errors.nombre && <span className="text-red-500 text-sm">{errors.nombre.message}</span>}
+            {errors.nombre && <span id="nombre-error" role="alert" className="text-red-500 text-sm">{errors.nombre.message}</span>}
           </div>
 
           <div className="space-y-2">
@@ -184,8 +189,10 @@ export function MateriaForm() {
               {...register("codigo")}
               placeholder="1234"
               className={`border-2 focus:border-primary ${errors.codigo ? "border-red-500" : "border-border"}`}
+            aria-invalid={!!errors.codigo}
+              aria-describedby={errors.codigo ? "codigo-error" : undefined}
             />
-            {errors.codigo && <span className="text-red-500 text-sm">{errors.codigo.message}</span>}
+            {errors.codigo && <span id="codigo-error" role="alert" className="text-red-500 text-sm">{errors.codigo.message}</span>}
           </div>
         </div>
 
@@ -209,9 +216,9 @@ export function MateriaForm() {
               Area *
             </Label>
             <Select
-              onValueChange={(value) => setValue("areaId", Number(value))}
+              onValueChange={(value) => setValue("areaId", Number(value), { shouldValidate: true, shouldDirty: true })}
             >
-              <SelectTrigger className={`border-2 focus:border-primary ${errors.areaId ? "border-red-500" : "border-border"}`}>
+              <SelectTrigger id="areaId" aria-invalid={!!errors.areaId} aria-describedby={errors.areaId ? "areaId-error" : undefined} className={`border-2 focus:border-primary ${errors.areaId ? "border-red-500" : "border-border"}`}>
                 <SelectValue placeholder="Seleccionar área..." />
               </SelectTrigger>
               <SelectContent>
@@ -222,14 +229,14 @@ export function MateriaForm() {
                 ))}
               </SelectContent>
             </Select>
-            {errors.areaId && <span className="text-red-500 text-sm">{errors.areaId.message}</span>}
+            {errors.areaId && <span id="areaId-error" role="alert" className="text-red-500 text-sm">{errors.areaId.message}</span>}
           </div>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-3 pt-4">
           <LoadingButton
             type="submit"
-            disabled={isPending}
+            disabled={isPending || !datosValidos || Object.keys(errors).length > 0}
             className="flex-1 bg-primary hover:bg-primary/90"
             loading={isPending}
             loadingText="Creando..."
@@ -238,6 +245,7 @@ export function MateriaForm() {
           </LoadingButton>
         </div>
       </div>
+    </fieldset>
     </form>
   )
 }

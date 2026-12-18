@@ -22,6 +22,9 @@ export function DepartamentoSelectorDialog({
   onSelectDepartamento,
 }: DepartamentoSelectorDialogProps) {
   const [selectedDept, setSelectedDept] = useState<string>(activeDepartamento?.departamentoNombre?.toString() || "")
+  const departamentosOrdenados = [...availableDepartamentos].sort((a, b) =>
+    (a.departamentoNombre ?? "").localeCompare(b.departamentoNombre ?? "", "es", { sensitivity: "base" })
+  )
 
   const handleConfirm = () => {
     if (selectedDept) {
@@ -44,7 +47,7 @@ export function DepartamentoSelectorDialog({
         <div className="space-y-4 py-4">
           <Label className="text-sm font-medium">Departamentos disponibles</Label>
           <div className="space-y-2 max-h-[400px] overflow-y-auto pr-2">
-            {availableDepartamentos.map((dept) => (
+            {departamentosOrdenados.map((dept) => (
               <button
                 key={dept.departamentoId}
                 onClick={() => setSelectedDept(dept.departamentoNombre!.toString())}

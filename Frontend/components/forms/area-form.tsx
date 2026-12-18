@@ -1,12 +1,14 @@
 "use client"
 
+import { getFormFieldErrors, formErrorMessage } from "@/lib/form-errors"
+
 import { EntityCreateSkeleton } from "@/components/ui/loading-skeletons";
 import { LoadingButton } from "@/components/ui/loading-button";
 
 import { invalidarCambioArea } from "@/lib/invalidacion-consultas";
 
 import { useEffect } from "react"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 
 import { Input } from "@/components/ui/input"
@@ -18,7 +20,6 @@ import { useRouter } from "next/navigation"
 import { useQueryClient } from "@tanstack/react-query"
 import { useHeader } from "@/context/header-context"
 import { Layers } from "lucide-react"
-import axios from "axios"
 import { areaSchema, AreaFormData } from "@/lib/schemas/area"
 
 export function AreaForm() {
@@ -30,10 +31,13 @@ export function AreaForm() {
 
   const {
     register,
+    control,
+    setError,
     handleSubmit,
     formState: { errors },
     reset,
   } = useForm<AreaFormData>({
+    mode: "onTouched",
     resolver: zodResolver(areaSchema),
     defaultValues: { nombre: "" },
   })
@@ -59,25 +63,25 @@ export function AreaForm() {
         router.push('/areas')
       },
       onError: (error: unknown) => {
-        let errorMessage = "Ocurrió un error inesperado"
-        if (axios.isAxiosError(error)) {
-          const backendError = error.response?.data
-          errorMessage = backendError?.errors?.Error ||
-                        backendError?.message ||
-                        "Ocurrió un error inesperado"
-        } else if (error instanceof Error) {
-          errorMessage = error.message
+        const fields = getFormFieldErrors(error, Object.keys(areaSchema.shape));
+        if (Object.keys(fields).length) {
+          for (const field of Object.keys(fields)) setError(field as keyof typeof areaSchema.shape, { type: "server", message: fields[field] });
+          return;
         }
         toast({
           title: "✗ Error",
-          description: errorMessage,
+          description: formErrorMessage(error, "Ocurrió un error inesperado", "summary"),
           variant: "destructive",
         })
       },
     }
   })
 
+  const values = useWatch({ control })
+  const datosValidos = areaSchema.safeParse(values).success
+
   const onSubmit = (data: AreaFormData) => {
+    if (isPending) return
     mutate({
       deptId: activeDepartamento!.departamentoId!,
       data: { nombre: data.nombre },
@@ -91,7 +95,8 @@ export function AreaForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
+      <fieldset disabled={isPending} className="min-w-0 space-y-6">
       <div className="border-l-4 border-primary px-6 py-4 bg-primary/5 rounded-r-lg">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 [&>*]:min-w-0">
 
@@ -104,8 +109,10 @@ export function AreaForm() {
               {...register("nombre")}
               placeholder="Ej: Ciencias Básicas"
               className={`border-2 focus:border-primary ${errors.nombre ? "border-red-500" : "border-border"}`}
+            aria-invalid={!!errors.nombre}
+              aria-describedby={errors.nombre ? "nombre-error" : undefined}
             />
-            {errors.nombre && <span className="text-red-500 text-sm">{errors.nombre.message}</span>}
+            {errors.nombre && <span id="nombre-error" role="alert" className="text-red-500 text-sm">{errors.nombre.message}</span>}
           </div>
 
           <div className="space-y-2">
@@ -126,7 +133,7 @@ export function AreaForm() {
         <div className="flex flex-col sm:flex-row gap-3 pt-4">
           <LoadingButton
             type="submit"
-            disabled={isPending}
+            disabled={isPending || !datosValidos || Object.keys(errors).length > 0}
             className="flex-1 bg-primary hover:bg-primary/90"
             loading={isPending}
             loadingText="Creando..."
@@ -135,6 +142,7 @@ export function AreaForm() {
           </LoadingButton>
         </div>
       </div>
+    </fieldset>
     </form>
   )
 }

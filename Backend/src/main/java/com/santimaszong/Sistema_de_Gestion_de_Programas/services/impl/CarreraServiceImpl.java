@@ -61,6 +61,7 @@ public class CarreraServiceImpl implements CarreraService {
     @Override
     @Transactional
     public CarreraResponseDTO createCarrera(Long deptId, CarreraCreateDTO carreraDTO){
+        com.santimaszong.Sistema_de_Gestion_de_Programas.util.ValidacionEntidades.carrera(carreraDTO, true);
         CarreraEntity carreraEntity = carreraMapper.toEntity(carreraDTO);
 
         DepartamentoEntity departamento = departamentoService.getEntityById(deptId);
@@ -81,6 +82,7 @@ public class CarreraServiceImpl implements CarreraService {
     @Override
     @Transactional
     public CarreraPlanResponseDTO createCarreraPlan(Long carreraId, CarreraPlanCreateDTO planDTO){
+        com.santimaszong.Sistema_de_Gestion_de_Programas.util.ValidacionEntidades.plan(planDTO);
         CarreraPlanEntity planEntity = planMapper.toEntity(planDTO);
 
         CarreraEntity carrera = carreraRepository.findById(carreraId)
@@ -168,6 +170,7 @@ public class CarreraServiceImpl implements CarreraService {
     @Override
     @Transactional
     public CarreraResponseDTO updateCarrera(Long id, CarreraCreateDTO carreraDTO) {
+        com.santimaszong.Sistema_de_Gestion_de_Programas.util.ValidacionEntidades.carrera(carreraDTO, false);
         return carreraRepository.findById(id).map(existingCarrera -> {
             Optional.ofNullable(carreraDTO.getNombre()).ifPresent(existingCarrera::setNombre);
             Optional.ofNullable(carreraDTO.getDuracion()).ifPresent(existingCarrera::setDuracion);
@@ -188,8 +191,9 @@ public class CarreraServiceImpl implements CarreraService {
         DepartamentoEntity dpto = carrera.getDepartamento();
         Long nuevaComisionId = carreraDTO.getComisionId();
 
-        if (nuevaComisionId == null) {
-            throw new IllegalArgumentException("Debe enviar un comisionId");
+        if (nuevaComisionId == null || nuevaComisionId <= 0) {
+            throw new com.santimaszong.Sistema_de_Gestion_de_Programas.util.exception.ValidacionFormularioException(
+                    java.util.Map.of("comisionId", "Seleccione un usuario válido"));
         }
 
         UserEntity nuevaComision = userRepository.findById(nuevaComisionId)
@@ -202,7 +206,10 @@ public class CarreraServiceImpl implements CarreraService {
                 .orElseThrow(() -> new EntityNotFoundException("Usuario no relacionado al departamento"));
 
         UsuarioDepartamentoEntity udeViejaComision = carrera.getComision();
-        if (udeViejaComision != null && udeViejaComision.getCarrerasComoComision().isEmpty()){
+        if (!udeNuevaComision.isActivo()) throw new com.santimaszong.Sistema_de_Gestion_de_Programas.util.exception.ValidacionFormularioException(
+                java.util.Map.of("comisionId", "El usuario no está activo en el departamento"));
+        if (udeViejaComision != null && udeViejaComision.getId().equals(udeNuevaComision.getId())) return;
+        if (udeViejaComision != null && udeViejaComision.getCarrerasComoComision().stream().noneMatch(c -> !c.getId().equals(id))){
             udeViejaComision.getRoles().remove(Rol.COORDINACION_COMISION_CURRICULAR); // Saca rol a comision vieja si no tiene mas carreras como comision
         }
 

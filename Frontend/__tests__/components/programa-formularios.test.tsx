@@ -102,7 +102,7 @@ describe('correspondencia entre skeleton y formulario cargado', () => {
     estado.rol = caso.rol;
     const loaded = mostrar(caso.formulario());
     const skeleton = render(<ProgramFormSkeleton kind={caso.kind} careerBlocks={estado.programa?.bloqueMultiple?.length} />);
-    const sections = loaded.container.querySelectorAll('form > div.border-l-4');
+    const sections = loaded.container.querySelectorAll('form > div.border-l-4, form > fieldset > div.border-l-4');
     const placeholders = skeleton.container.querySelectorAll('[data-layout] > div.border-l-4');
     expect(placeholders).toHaveLength(sections.length);
     const basicGrids = Array.from(sections[0].querySelectorAll('.grid')).map(grid => grid.children.length);
@@ -203,6 +203,44 @@ describe('ciclo del diálogo de rechazo en todos los actores', () => {
 });
 
 describe('campos y operaciones de cada formulario', () => {
+  it.each(['semanas', 'cargaSemanal', 'creditos'])('Administración no envía un decimal en %s', async id => {
+    const { container } = mostrar(<SyllabusAdministrativoForm id={12} />);
+    await waitFor(() => expect(control(container, 'semanas')).toHaveValue(16));
+    fireEvent.change(control(container, id), { target: { value: '1.5' } });
+    fireEvent.submit(control(container, id).closest('form')!);
+    expect(await screen.findByText('Debe ser un número entero.')).toBeInTheDocument();
+    expect(request).not.toHaveBeenCalled();
+  });
+  it.each([
+    { rol: 'ADMINISTRACION', Form: SyllabusAdministrativoForm },
+    { rol: 'SECRETARIA', Form: SyllabusSecretariaInicialForm },
+  ])('$rol conserva la carga local al recibir otra versión del programa', async ({ rol, Form }) => {
+    estado.rol = rol;
+    const pagina = mostrar(<Form id={12} />);
+    await waitFor(() => expect(control(pagina.container, 'semanas')).toHaveValue(16));
+    fireEvent.change(control(pagina.container, 'semanas'), { target: { value: '20' } });
+    estado.programa = { ...estado.programa!, cantidadSemanas: 18 };
+    pagina.rerender(<QueryClientProvider client={client}><Form id={12} /></QueryClientProvider>);
+    expect(control(pagina.container, 'semanas')).toHaveValue(20);
+  });
+  it('Docente conserva su texto mientras se actualizan datos del servidor', async () => {
+    estado.rol = 'DOCENTE';
+    const pagina = mostrar(<SyllabusDocenteForm id={12} />);
+    const campo = control(pagina.container, 'fundamentacion');
+    fireEvent.change(campo, { target: { value: 'Fundamentación local' } });
+    estado.programa = { ...estado.programa!, fundamentacion: 'Versión del servidor' };
+    pagina.rerender(<QueryClientProvider client={client}><SyllabusDocenteForm id={12} /></QueryClientProvider>);
+    expect(campo).toHaveValue('Fundamentación local');
+  });
+  it('CCC conserva su contribución local al actualizarse el programa', () => {
+    estado.rol = 'COORDINACION_COMISION_CURRICULAR';
+    const pagina = mostrar(<SyllabusCoordinadorForm id={12} carreraId={8} />);
+    const campo = control(pagina.container, 'contribucion');
+    fireEvent.change(campo, { target: { value: 'Contribución local' } });
+    estado.programa = { ...estado.programa!, bloqueMultiple: estado.programa!.bloqueMultiple!.map(b => ({ ...b, contribucion: 'Versión del servidor' })) };
+    pagina.rerender(<QueryClientProvider client={client}><SyllabusCoordinadorForm id={12} carreraId={8} /></QueryClientProvider>);
+    expect(campo).toHaveValue('Contribución local');
+  });
   it.each([false, true])('Docente ofrece el borrador cuando llega con caché inicial %s y respeta cancelarlo', async enCache => {
     estado.rol = 'DOCENTE';
     const borrador = { payloadJson: JSON.stringify({ objetivos: 'Objetivos del borrador' }) };

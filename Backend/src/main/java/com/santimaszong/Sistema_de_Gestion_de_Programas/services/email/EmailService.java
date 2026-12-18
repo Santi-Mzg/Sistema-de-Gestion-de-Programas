@@ -95,7 +95,7 @@ public class EmailService {
                 + textoHtml(destinatario.getApellido()) + "</strong>,</p>"
                 + contenido
                 + "<div style='margin-top: 25px;'>"
-                + "<a href='https://sistema-de-gestion-de-programas-fro.vercel.app/login' "
+                + "<a href='https://silabus-uns.site/login' "
                 + "style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>"
                 + "Acceder al Sistema</a></div>"
                 + "<hr style='border: 0; border-top: 1px solid #eee; margin-top: 25px;' />"
@@ -122,7 +122,7 @@ public class EmailService {
                             "</div>"
         );
 
-        String htmlBody = htmlTemplate.replace("{{link}}", "https://sistema-de-gestion-de-programas-fro.vercel.app/set-password?token="+rawToken);
+        String htmlBody = htmlTemplate.replace("{{link}}", "https://silabus-uns.site/set-password?token="+rawToken);
 
         emailSender.sendHtmlEmail(destinatario, "Bienvenido a Sílabus-UNS", htmlBody);
     }
@@ -139,7 +139,7 @@ public class EmailService {
                             "    <p style='margin: 0;'><strong>Departamento:</strong> %s</p>" +
                             "  </div>" +
                             "  <div style='margin-top: 25px;'>" +
-                            "    <a href='https://sistema-de-gestion-de-programas-fro.vercel.app/login' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
+                            "    <a href='https://silabus-uns.site/login' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
                             "  </div>" +
                             "  <hr style='border: 0; border-top: 1px solid #eee;' />" +
                             "  <p style='font-size: 12px; color: #777;'>Mensaje generado automáticamente por el Sistema de Gestión de Programas UNS.</p>" +
@@ -163,13 +163,13 @@ public class EmailService {
                         "  <hr style='border: 0; border-top: 1px solid #eee; margin-top: 30px;' />" +
                         "  <p style='font-size: 12px; color: #777;'>Si no solicitaste este cambio, te recomendamos cambiar tu contraseña manualmente en el sistema.</p>" +
                         "  <div style='margin-top: 25px;'>" +
-                        "    <a href='https://sistema-de-gestion-de-programas-fro.vercel.app/login' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
+                        "    <a href='https://silabus-uns.site/login' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
                         "  </div>" +
                         "  <hr style='border: 0; border-top: 1px solid #eee;' />" +
                         "  <p style='font-size: 12px; color: #777;'>Mensaje generado automáticamente por el Sistema de Gestión de Programas UNS.</p>" +
                         "</div>";
 
-        String htmlBody = htmlTemplate.replace("{{link}}", "https://sistema-de-gestion-de-programas-fro.vercel.app/set-password?token="+rawToken);
+        String htmlBody = htmlTemplate.replace("{{link}}", "https://silabus-uns.site/set-password?token="+rawToken);
 
         emailSender.sendHtmlEmail(destinatario, "Cambio de contraseña - Sílabus UNS", htmlBody);
     }
@@ -192,7 +192,7 @@ public class EmailService {
                         "  <p>Ya puede ingresar al sistema para revisar los contenidos y cargar la información correspondiente.</p>" +
                         "  <br />" +
                         "  <div style='margin-top: 25px;'>" +
-                        "    <a href='https://sistema-de-gestion-de-programas-fro.vercel.app/login' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
+                        "    <a href='https://silabus-uns.site/login' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
                         "  </div>" +
                         "  <hr style='border: 0; border-top: 1px solid #eee;' />" +
                         "  <p style='font-size: 12px; color: #777;'>Mensaje generado automáticamente por el Sistema de Gestión de Programas UNS.</p>" +
@@ -224,7 +224,7 @@ public class EmailService {
                         "  </div>" +
                         "  <p>El programa se encuentra disponible en su bandeja de entrada para la revisión y posterior emisión de la decisión curricular.</p>" +
                         "  <div style='margin-top: 25px;'>" +
-                        "    <a href='https://sistema-de-gestion-de-programas-fro.vercel.app/login' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
+                        "    <a href='https://silabus-uns.site/login' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
                         "  </div>" +
                         "  <br />" +
                         "  <hr style='border: 0; border-top: 1px solid #eee;' />" +
@@ -257,7 +257,7 @@ public class EmailService {
                         "  </div>" +
                         "  <p>El programa se encuentra ahora en estado <strong>PENDIENTE REVISIÓN ACADÉMICA</strong>. Se requiere su intervención para la aprobación final o solicitud de correcciones.</p>" +
                         "  <div style='margin-top: 25px;'>" +
-                        "    <a href='https://sistema-de-gestion-de-programas-fro.vercel.app/login' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
+                        "    <a href='https://silabus-uns.site/login' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
                         "  </div>" +
                         "  <br /><br />" +
                         "  <hr style='border: 0; border-top: 1px solid #eee;' />" +
@@ -296,7 +296,7 @@ public class EmailService {
                         "  </div>" +
                         "  <p>Por favor, ingrese al sistema para realizar los ajustes solicitados y reenviar el programa para su revisión.</p>" +
                         "  <div style='margin-top: 25px;'>" +
-                        "    <a href='https://sistema-de-gestion-de-programas-fro.vercel.app/login' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
+                        "    <a href='https://silabus-uns.site/login' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
                         "  </div>" +
                         "  <br />" +
                         "  <hr style='border: 0; border-top: 1px solid #eee;' />" +
@@ -335,7 +335,7 @@ public class EmailService {
                         "  </div>" +
                         "  <p>Por favor, ingrese al sistema para realizar los ajustes solicitados y reenviar el programa para su revisión.</p>" +
                         "  <div style='margin-top: 25px;'>" +
-                        "    <a href='https://sistema-de-gestion-de-programas-fro.vercel.app/login' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
+                        "    <a href='https://silabus-uns.site/login' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
                         "  </div>" +
                         "  <br />" +
                         "  <hr style='border: 0; border-top: 1px solid #eee;' />" +
@@ -384,7 +384,7 @@ public class EmailService {
                         "  <p>El programa deberá ser corregido y posteriormente volverá a ingresar al circuito de revisión.</p>" +
 
                         "  <div style='margin-top: 25px;'>" +
-                        "    <a href='https://sistema-de-gestion-de-programas-fro.vercel.app/login' " +
+                        "    <a href='https://silabus-uns.site/login' " +
                         "       style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>" +
                         "       Acceder al Sistema" +
                         "    </a>" +
@@ -428,7 +428,7 @@ public class EmailService {
                         "  </div>" +
                         "  <p>A partir de este momento podrá acceder desde el sistema a las funciones correspondientes a este cargo.</p>" +
                         "  <div style='margin-top: 25px;'>" +
-                        "    <a href='https://sistema-de-gestion-de-programas-fro.vercel.app/login' " +
+                        "    <a href='https://silabus-uns.site/login' " +
                         "       style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>" +
                         "       Acceder al Sistema" +
                         "    </a>" +

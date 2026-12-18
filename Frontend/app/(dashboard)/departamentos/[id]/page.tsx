@@ -5,6 +5,10 @@ import { LoadingButton } from "@/components/ui/loading-button";
 
 import { invalidarEdicionDepartamento } from "@/lib/invalidacion-consultas";
 
+import { useFormValidation } from "@/hooks/use-form-validation"
+import { useEntityForm, hasFormChanges } from "@/hooks/use-entity-form"
+import { departamentoSchema } from "@/lib/schemas/departamento"
+
 import type React from "react"
 
 import { useState, useEffect } from "react"
@@ -21,7 +25,7 @@ import { UserSelectorDialog } from "@/components/modals/user-selector-dialog"
 import { useRole } from "@/context/role-context"
 import { toast } from "@/hooks/use-toast"
 import { useHeader } from "@/context/header-context"
-import axios from "axios"
+import { formErrorMessage } from "@/lib/form-errors"
 import { useQueryClient } from "@tanstack/react-query";
 
 export default function EditDepartamentoPage() {
@@ -38,6 +42,8 @@ export default function EditDepartamentoPage() {
         }
       });
   const departamento: DepartamentoResponseDTO | undefined = departamentoQuery.data;
+  const direccionAdministrativa = departamento?.direccionAdministrativa
+  const secretaria = departamento?.secretaria
 
   const { setHeader } = useHeader()
   
@@ -51,16 +57,16 @@ export default function EditDepartamentoPage() {
 
   const [isLoading, setIsLoading] = useState(false)
   const [directorDialogOpen, setDirectorDialogOpen] = useState(false)
-  const [direccionAdministrativa, setDireccionAdministrativa] = useState<UserResponseReducedDTO | undefined>()
   const [secretariaDialogOpen, setSecretariaDialogOpen] = useState(false)
-  const [secretaria, setSecretaria] = useState<UserResponseReducedDTO | undefined>()
-  const [formData, setFormData] = useState<DepartamentoCreateDTO>({
-        nombre: departamento?.nombre,
-        direccion: departamento?.direccion,
-        telefono: departamento?.telefono,
-        email: departamento?.email,
-        sitioWeb: departamento?.sitioWeb,
-  })
+  const [formData, setFormData, initialFormData] = useEntityForm<DepartamentoCreateDTO>({
+    nombre: departamento?.nombre ?? "",
+    direccion: departamento?.direccion ?? "",
+    telefono: departamento?.telefono ?? "",
+    email: departamento?.email ?? "",
+    sitioWeb: departamento?.sitioWeb ?? ""
+  }, `${id}-${activeRole}`)
+  const validation = useFormValidation(departamentoSchema, formData)
+  const hayCambios = hasFormChanges(departamentoSchema, formData, initialFormData)
 
   const usuariosQuery = useListUsersDepartamento(Number(id),
     {
@@ -86,26 +92,9 @@ export default function EditDepartamentoPage() {
 
 
 
-  const [previousFormSources, setPreviousFormSources] = useState<[typeof departamento] | null>(null)
-  if (previousFormSources === null || previousFormSources[0] !== departamento) {
-    setPreviousFormSources([departamento])
-    if (departamento) {
-
-      setFormData({
-          nombre: departamento.nombre,
-          direccion: departamento.direccion,
-          telefono: departamento.telefono,
-          email: departamento.email,
-          sitioWeb: departamento.sitioWeb,
-      })
-      setDireccionAdministrativa(departamento.direccionAdministrativa)
-      setSecretaria(departamento.secretaria)
-    }
-  }
-
-  console.log("Departamento loaded:", departamento?.direccionAdministrativa);
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target
+    validation.clearFieldError(name)
     setFormData((prev) => ({
       ...prev,
       [name]: value,
@@ -126,48 +115,26 @@ export default function EditDepartamentoPage() {
             router.push('/departamentos'); 
           },
         onError: (error: unknown) => {
-
-          let errorMessage = "Ocurrió un error inesperado";
-
-          if (axios.isAxiosError(error)) {
-            const backendError = error.response?.data;
-            
-            errorMessage = backendError?.errors?.Error || 
-                          backendError?.message || 
-                          "Ocurrió un error inesperado";
-          } else if (error instanceof Error) {
-            errorMessage = error.message;
-          }
+          if (validation.handleServerError(error)) return
 
           toast({
             title: "✗ Error",
-            description: errorMessage,
+            description: formErrorMessage(error, "Ocurrió un error inesperado", "summary"),
             variant: "destructive",
           })
         },
       }
   });
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const puedeGuardar = !!departamento?.id && (activeRole === 'SYSTEM_ADMIN') && validation.valid && hayCambios && !isPendingDpto
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    setIsLoading(true)
-
-    try {
-      if(departamento?.id) {
-        mutateDpto({
-            id: departamento.id, 
-            data: formData
-        });
-        
-      }
-    } catch (error) {
-      console.error("Error updating departamento:", error)
-    } finally {
-      setIsLoading(false)
-    }
+    const data = validation.validateSubmit()
+    if (!puedeGuardar || !departamento?.id || !data) return
+    mutateDpto({ id: departamento.id, data })
   }
 
-  const { mutate: mutateDireccion, isPending: isPendingDireccion } = useUpdateDireccionAdministrativa({
+  const { mutateAsync: mutateDireccion, isPending: isPendingDireccion } = useUpdateDireccionAdministrativa({
       mutation: {
           onSuccess: async () => {
             toast({
@@ -181,7 +148,7 @@ export default function EditDepartamentoPage() {
           onError: (error: Error) => {
             toast({
               title: "✗ Error",
-              description: error instanceof Error ? error.message : "Error desconocido",
+              description: formErrorMessage(error),
               variant: "destructive",
             }) 
           }
@@ -194,22 +161,22 @@ export default function EditDepartamentoPage() {
     setIsLoading(true)
 
     try {
-      mutateDireccion({
+      await mutateDireccion({
         id: departamento.id, 
         data: { 
             usuarioId: newDirector.id 
         }
       });
-      setDireccionAdministrativa(newDirector)
 
     } catch (error) {
       console.error("Error updating director:", error)
+      throw error
     } finally {
       setIsLoading(false)
     }
   }
 
-  const { mutate: mutateSecretaria, isPending: isPendingSecretaria } = useUpdateSecretaria({
+  const { mutateAsync: mutateSecretaria, isPending: isPendingSecretaria } = useUpdateSecretaria({
       mutation: {
           onSuccess: async () => {
             toast({
@@ -223,7 +190,7 @@ export default function EditDepartamentoPage() {
           onError: (error: Error) => {
             toast({
               title: "✗ Error",
-              description: error instanceof Error ? error.message : "Error desconocido",
+              description: formErrorMessage(error),
               variant: "destructive",
             }) 
           }
@@ -237,15 +204,15 @@ export default function EditDepartamentoPage() {
     setIsLoading(true)
 
     try {
-      mutateSecretaria({
+      await mutateSecretaria({
         id: departamento.id, 
         data: { 
             usuarioId: newSecretaria.id 
         }
       });
-      setSecretaria(newSecretaria)
     } catch (error) {
       console.error("Error updating director:", error)
+      throw error
     } finally {
       setIsLoading(false)
     }
@@ -300,7 +267,8 @@ export default function EditDepartamentoPage() {
                 <CardDescription className="text-base">Datos del departamento</CardDescription>
               </CardHeader>
               <CardContent className="p-6">
-                <form className="space-y-6">
+                <form onSubmit={handleSubmit} noValidate className="space-y-6">
+                  <fieldset disabled={isPendingDpto} className="min-w-0 space-y-6">
                   <div className="space-y-2">
                     <Label htmlFor="nombre" className="text-sm font-semibold">
                       Nombre del departamento *
@@ -308,6 +276,7 @@ export default function EditDepartamentoPage() {
                     <Input
                       id="nombre"
                       name="nombre"
+                      {...validation.fieldProps("nombre")}
                       value={formData.nombre}
                       onChange={handleChange}
                       placeholder="Ej: Departamento de Agronomía"
@@ -315,6 +284,7 @@ export default function EditDepartamentoPage() {
                       className="border-2 border-border focus:border-primary"
                       readOnly={activeRole !== 'SYSTEM_ADMIN'}
                     />
+                    {validation.errors.nombre && <p id="nombre-error" role="alert" className="text-red-500 text-sm">{validation.errors.nombre}</p>}
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -325,12 +295,14 @@ export default function EditDepartamentoPage() {
                       <Input
                         id="telefono"
                         name="telefono"
+                      {...validation.fieldProps("telefono")}
                         value={formData.telefono}
                         onChange={handleChange}
                         placeholder="Ej: (0291) 459-5101"
                         className="border-2 border-border focus:border-primary"
                         readOnly={activeRole !== 'SYSTEM_ADMIN'}
                       />
+                    {validation.errors.telefono && <p id="telefono-error" role="alert" className="text-red-500 text-sm">{validation.errors.telefono}</p>}
                     </div>
 
                     <div className="space-y-2">
@@ -340,13 +312,16 @@ export default function EditDepartamentoPage() {
                       <Input
                         id="email"
                         name="email"
+                      {...validation.fieldProps("email")}
                         type="email"
                         value={formData.email}
                         onChange={handleChange}
                         placeholder="Ej: agronomia@uns.edu.ar"
                         className="border-2 border-border focus:border-primary"
                         readOnly={activeRole !== 'SYSTEM_ADMIN'}
+                      required
                       />
+                    {validation.errors.email && <p id="email-error" role="alert" className="text-red-500 text-sm">{validation.errors.email}</p>}
                     </div>
                   </div>
 
@@ -357,12 +332,14 @@ export default function EditDepartamentoPage() {
                     <Input
                       id="direccion"
                       name="direccion"
+                      {...validation.fieldProps("direccion")}
                       value={formData.direccion}
                       onChange={handleChange}
                       placeholder="Ej: San Andrés 800"
                       className="border-2 border-border focus:border-primary"
                       readOnly={activeRole !== 'SYSTEM_ADMIN'}
                     />
+                    {validation.errors.direccion && <p id="direccion-error" role="alert" className="text-red-500 text-sm">{validation.errors.direccion}</p>}
                   </div>
 
                   <div className="space-y-2">
@@ -372,6 +349,7 @@ export default function EditDepartamentoPage() {
                     <Input
                       id="sitioWeb"
                       name="sitioWeb"
+                      {...validation.fieldProps("sitioWeb")}
                       type="url"
                       value={formData.sitioWeb}
                       onChange={handleChange}
@@ -379,13 +357,13 @@ export default function EditDepartamentoPage() {
                       className="border-2 border-border focus:border-primary"
                       readOnly={activeRole !== 'SYSTEM_ADMIN'}
                     />
+                    {validation.errors.sitioWeb && <p id="sitioWeb-error" role="alert" className="text-red-500 text-sm">{validation.errors.sitioWeb}</p>}
                   </div>
                   {activeRole === 'SYSTEM_ADMIN' && (
                     <div className="flex gap-3 pt-4 border-t-2 border-border">
                       <LoadingButton
-                        type="button"
-                        onClick={handleSubmit}
-                        disabled={isPendingDpto || !formData.nombre}
+                        type="submit"
+                        disabled={!puedeGuardar}
                         className="flex-1 bg-primary hover:bg-primary/90"
                         loading={isPendingDpto}
                         loadingText="Guardando..."
@@ -394,6 +372,7 @@ export default function EditDepartamentoPage() {
                       </LoadingButton>
                     </div>
                   )}
+                </fieldset>
                 </form>
               </CardContent>
             </Card>

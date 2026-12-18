@@ -5,6 +5,10 @@ import { LoadingButton } from "@/components/ui/loading-button";
 
 import { invalidarEdicionCarrera, invalidarCambioPlan } from "@/lib/invalidacion-consultas";
 
+import { useFormValidation } from "@/hooks/use-form-validation"
+import { useEntityForm, hasFormChanges } from "@/hooks/use-entity-form"
+import { editCarreraSchema, carreraPlanSchema } from "@/lib/schemas/carrera"
+
 import type React from "react"
 
 import { useState, useEffect } from "react"
@@ -24,7 +28,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useHeader } from "@/context/header-context"
-import axios from "axios"
+import { formErrorMessage } from "@/lib/form-errors"
 
 export default function EditCarreraPage() {
   const { activeRole } = useRole()
@@ -34,7 +38,6 @@ export default function EditCarreraPage() {
   const queryClient = useQueryClient()
   const [isLoading, setIsLoading] = useState(false)
   const [directorDialogOpen, setDirectorDialogOpen] = useState(false)
-  const [comision, setComision] = useState<UserResponseReducedDTO | undefined>()
   const [showNewPlanForm, setShowNewPlanForm] = useState(false)
   const [deletePlanId, setDeletePlanId] = useState<number | null>(null)
   const [newPlanData, setNewPlanData] = useState<CarreraPlanCreateDTO>({
@@ -43,6 +46,7 @@ export default function EditCarreraPage() {
   })
 
   const currentYear = new Date().getFullYear()
+  const validationPlan = useFormValidation(carreraPlanSchema, newPlanData)
   const years = Array.from(
     { length: currentYear - 2000 + 1 },
     (_, i) => currentYear - i
@@ -59,6 +63,7 @@ export default function EditCarreraPage() {
     }
   );
   const carrera: CarreraResponseDTO | undefined = carreraQuery.data;
+  const comision = carrera?.comision
 
   const { setHeader } = useHeader()
 
@@ -70,12 +75,12 @@ export default function EditCarreraPage() {
     })
   }, [carrera])
 
-  const [formData, setFormData] = useState<CarreraCreateDTO>({
-    nombre: carrera?.nombre,
-    duracion: carrera?.duracion,
-    planAnio: carrera?.planes?.[0]?.anio,
-    planVersion: carrera?.planes?.[0]?.version,
-  })
+  const [formData, setFormData, initialFormData] = useEntityForm<CarreraCreateDTO>({
+    nombre: carrera?.nombre ?? "",
+    duracion: carrera?.duracion ?? ""
+  }, `${id}-${activeDepartamento?.departamentoId}`)
+  const validation = useFormValidation(editCarreraSchema, formData)
+  const hayCambios = hasFormChanges(editCarreraSchema, formData, initialFormData)
   
   const deptId = activeDepartamento?.departamentoId || 0;
 
@@ -100,22 +105,9 @@ export default function EditCarreraPage() {
 
   const usuarios: UserResponseDTO[] | undefined = usuariosQuery.data?.content;
 
-  const [previousFormSources, setPreviousFormSources] = useState<[typeof carrera, typeof activeDepartamento] | null>(null)
-  if (previousFormSources === null || previousFormSources[0] !== carrera || previousFormSources[1] !== activeDepartamento) {
-    setPreviousFormSources([carrera, activeDepartamento])
-    if (carrera) {
-
-      setFormData({
-          nombre: carrera.nombre,
-          duracion: carrera.duracion,
-      })
-
-      setComision(carrera.comision)
-    }
-  }
-
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target
+    validation.clearFieldError(name)
     setFormData((prev) => ({
       ...prev,
       [name]: value,
@@ -136,48 +128,26 @@ export default function EditCarreraPage() {
             router.push('/carreras'); 
           },
         onError: (error: unknown) => {
-
-          let errorMessage = "Ocurrió un error inesperado";
-
-          if (axios.isAxiosError(error)) {
-            const backendError = error.response?.data;
-            
-            errorMessage = backendError?.errors?.Error || 
-                          backendError?.message || 
-                          "Ocurrió un error inesperado";
-          } else if (error instanceof Error) {
-            errorMessage = error.message;
-          }
+          if (validation.handleServerError(error)) return
 
           toast({
             title: "✗ Error",
-            description: errorMessage,
+            description: formErrorMessage(error, "Ocurrió un error inesperado", "summary"),
             variant: "destructive",
           })
         },
       }
   });
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const puedeGuardar = !!carrera?.id && (havePermissions) && validation.valid && hayCambios && !isPendingDpto
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    setIsLoading(true)
-
-    try {
-      if(carrera?.id) {
-        mutateDpto({
-            id: carrera.id, 
-            data: formData
-        });
-        
-      }
-    } catch (error) {
-      console.error("Error updating Carrera:", error)
-    } finally {
-      setIsLoading(false)
-    }
+    const data = validation.validateSubmit()
+    if (!puedeGuardar || !carrera?.id || !data) return
+    mutateDpto({ id: carrera.id, data })
   }
 
-    const { mutate, isPending } = useUpdateComision({
+    const { mutateAsync: mutate, isPending } = useUpdateComision({
         mutation: {
           onSuccess: async () => {
             toast({
@@ -192,7 +162,7 @@ export default function EditCarreraPage() {
           onError: (error: Error) => {
             toast({
               title: "✗ Error",
-              description: error instanceof Error ? error.message : "Error desconocido",
+              description: formErrorMessage(error),
               variant: "destructive",
             }) 
           }
@@ -205,16 +175,16 @@ export default function EditCarreraPage() {
     setIsLoading(true)
 
     try {    
-      mutate({
+      await mutate({
         id: carrera.id, 
         data: { 
             comisionId: newComision.id 
         }
       });
 
-      setComision(newComision)
     } catch (error) {
       console.error("Error updating comision:", error)
+      throw error
     } finally {
       setIsLoading(false)
     }
@@ -233,9 +203,10 @@ export default function EditCarreraPage() {
         void invalidarCambioPlan(queryClient, Number(id));
       },
       onError: (error: Error) => {
+        if (validationPlan.handleServerError(error)) return
         toast({
           title: "✗ Error",
-          description: error.message || "Error al crear el plan",
+          description: formErrorMessage(error, "No se pudo crear el plan"),
           variant: "destructive",
         })
       },
@@ -256,7 +227,7 @@ export default function EditCarreraPage() {
       onError: (error: Error) => {
         toast({
           title: "✗ Error",
-          description: error.message || "Error al eliminar el plan",
+          description: formErrorMessage(error, "No se pudo eliminar el plan"),
           variant: "destructive",
         })
       },
@@ -273,10 +244,11 @@ export default function EditCarreraPage() {
 
   const handleCreatePlan = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!carrera?.id) return
+    const data = validationPlan.validateSubmit()
+    if (!carrera?.id || !havePermissions || isCreatingPlan || !data) return
     createPlan({
       id: carrera.id,
-      data: newPlanData,
+      data,
     })
   }
 
@@ -338,7 +310,8 @@ export default function EditCarreraPage() {
                 <CardDescription className="text-base">Datos de la carrera</CardDescription>
               </CardHeader>
               <CardContent className="p-6">
-                <form className="space-y-6">
+                <form onSubmit={handleSubmit} noValidate className="space-y-6">
+                  <fieldset disabled={isPendingDpto} className="min-w-0 space-y-6">
                   <div className="space-y-2">
                     <Label htmlFor="nombre" className="text-sm font-semibold">
                       Nombre de la carrera *
@@ -346,6 +319,7 @@ export default function EditCarreraPage() {
                     <Input
                       id="nombre"
                       name="nombre"
+                      {...validation.fieldProps("nombre")}
                       value={formData.nombre}
                       onChange={handleChange}
                       placeholder="Ej: Abogacía"
@@ -353,6 +327,7 @@ export default function EditCarreraPage() {
                       className="border-2 border-border focus:border-primary"
                       readOnly={!havePermissions}
                     />
+                    {validation.errors.nombre && <p id="nombre-error" role="alert" className="text-red-500 text-sm">{validation.errors.nombre}</p>}
                   </div>
 
                   <div className="space-y-2">
@@ -362,21 +337,24 @@ export default function EditCarreraPage() {
                     <Input
                       id="duracion"
                       name="duracion"
+                      {...validation.fieldProps("duracion")}
                       type="text"
                       value={formData.duracion}
                       onChange={handleChange}
                       placeholder="Ej: 10 Cuat."
                       className="border-2 border-border focus:border-primary"
                       readOnly={!havePermissions}
-                    />
+                    required
+                      inputMode="numeric"
+                      />
+                    {validation.errors.duracion && <p id="duracion-error" role="alert" className="text-red-500 text-sm">{validation.errors.duracion}</p>}
                   </div>     
 
                   {(activeRole === 'SYSTEM_ADMIN' || activeRole === 'DIRECCION_ADMINISTRATIVA' || activeRole === 'SECRETARIA' || activeRole === 'ADMINISTRACION') &&
                     <div className="flex gap-3 pt-4 border-t-2 border-border">
                       <LoadingButton
-                        type="button"
-                        onClick={handleSubmit}
-                        disabled={isPendingDpto || !formData.nombre}
+                        type="submit"
+                        disabled={!puedeGuardar}
                         className="flex-1 bg-primary hover:bg-primary/90"
                         loading={isPendingDpto}
                         loadingText="Guardando..."
@@ -385,6 +363,7 @@ export default function EditCarreraPage() {
                       </LoadingButton>
                     </div>
                   }
+                </fieldset>
                 </form>
               </CardContent>
             </Card>
@@ -414,19 +393,19 @@ export default function EditCarreraPage() {
                 {showNewPlanForm && (
                   <div className="border-2 border-primary/30 rounded-lg p-4 bg-primary/5">
                     <h3 className="text-lg font-semibold mb-4 text-primary">Crear nuevo plan</h3>
-                    <form onSubmit={handleCreatePlan} className="space-y-4">
+                    <form onSubmit={handleCreatePlan} noValidate className="space-y-4">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
-                          <Label className="text-sm font-semibold">
+                          <Label htmlFor="anio" className="text-sm font-semibold">
                             Plan *
                           </Label>
                           <Select
                             value={newPlanData.anio}
                             onValueChange={(value) =>
-                              setNewPlanData((prev) => ({ ...prev, anio: value }))
+                              { validationPlan.clearFieldError("anio"); setNewPlanData((prev) => ({ ...prev, anio: value })) }
                             }
                           >
-                            <SelectTrigger className="border-2 border-border focus:border-primary">
+                            <SelectTrigger id="anio" {...validationPlan.fieldProps("anio")} className="border-2 border-border focus:border-primary">
                               <SelectValue placeholder="Seleccionar año" />
                             </SelectTrigger>
                             <SelectContent>
@@ -437,6 +416,7 @@ export default function EditCarreraPage() {
                               ))}
                             </SelectContent>
                           </Select>
+                          {validationPlan.errors.anio && <p id="anio-error" role="alert" className="text-red-500 text-sm">{validationPlan.errors.anio}</p>}
                         </div>
                         <div className="space-y-2">
                           <Label htmlFor="version" className="text-sm font-semibold">
@@ -446,22 +426,23 @@ export default function EditCarreraPage() {
                             id="version"
                             name="version"
                             type="number"
-                            value={newPlanData.version}
+                            {...validationPlan.fieldProps("version")}
+                            value={Number.isFinite(newPlanData.version) ? newPlanData.version : ""}
                             onChange={(e) =>
-                              setNewPlanData((prev) => ({ ...prev, version: Number.parseInt(e.target.value) }))
+                              { validationPlan.clearFieldError("version"); setNewPlanData((prev) => ({ ...prev, version: e.target.value === "" ? Number.NaN : Number(e.target.value) })) }
                             }
                             placeholder="Ej: 1"
                             required
                             min="1"
                             className="border-2 border-border focus:border-primary"
                           />
+                          {validationPlan.errors.version && <p id="version-error" role="alert" className="text-red-500 text-sm">{validationPlan.errors.version}</p>}
                         </div>
                       </div>
                       <div className="flex gap-3">
                         <LoadingButton
-                          type="button"
-                          onClick={handleSubmit}
-                          disabled={isCreatingPlan || !newPlanData.anio}
+                          type="submit"
+                          disabled={isCreatingPlan || !validationPlan.valid}
                           className="flex-1 bg-primary hover:bg-primary/90"
                           loading={isCreatingPlan}
                           loadingText="Creando..."
