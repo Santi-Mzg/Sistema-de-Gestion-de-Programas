@@ -23,12 +23,14 @@ export default function ForgotPasswordPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError("")
+    if (isLoading) return
+    if (!/^[0-9]+$/.test(legajo.trim())) { setError("Ingrese un legajo válido, solo con números."); return }
     setIsLoading(true)
 
     try {
-      await forgotPassword({ legajo })
+      await forgotPassword({ legajo: legajo.trim() })
     } catch (err) {
-      setError("Error al procesar la solicitud. Intenta de nuevo.")
+      setError(err instanceof Error ? err.message : "Error al procesar la solicitud. Intenta de nuevo.")
     } finally {
       setIsLoading(false)
     }

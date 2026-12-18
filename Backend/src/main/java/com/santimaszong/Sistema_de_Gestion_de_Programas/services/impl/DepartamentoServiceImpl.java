@@ -42,6 +42,7 @@ public class DepartamentoServiceImpl implements DepartamentoService {
     @Override
     @Transactional
     public DepartamentoResponseDTO createDepartamento(DepartamentoCreateDTO departamentoDTO) {
+        com.santimaszong.Sistema_de_Gestion_de_Programas.util.ValidacionEntidades.departamento(departamentoDTO, true);
         DepartamentoEntity existingDepartamento = departamentoMapper.toEntity(departamentoDTO);
         DepartamentoEntity createdDepartamentoEntity = departamentoRepository.save(existingDepartamento);
 
@@ -83,6 +84,7 @@ public class DepartamentoServiceImpl implements DepartamentoService {
     @Override
     @Transactional
     public DepartamentoResponseDTO updateDepartamento(Long id, DepartamentoCreateDTO departamentoDTO) {
+        com.santimaszong.Sistema_de_Gestion_de_Programas.util.ValidacionEntidades.departamento(departamentoDTO, false);
 
         return departamentoRepository.findById(id).map(existingDepartamento -> {
                     Optional.ofNullable(departamentoDTO.getNombre()).ifPresent(existingDepartamento::setNombre);
@@ -106,9 +108,12 @@ public class DepartamentoServiceImpl implements DepartamentoService {
                 .orElseThrow(() -> new EntityNotFoundException("Departamento no existente"));
 
         Long nuevaSecretariaId = departamentoDTO.getUsuarioId();
+        if (nuevaSecretariaId != null && dpto.getSecretaria() != null
+                && nuevaSecretariaId.equals(dpto.getSecretaria().getUsuario().getId())) return;
 
-        if (nuevaSecretariaId == null) {
-            throw new IllegalArgumentException("Debe enviar un secretariaId");
+        if (nuevaSecretariaId == null || nuevaSecretariaId <= 0) {
+            throw new com.santimaszong.Sistema_de_Gestion_de_Programas.util.exception.ValidacionFormularioException(
+                    java.util.Map.of("usuarioId", "Seleccione un usuario válido"));
         }
 
         UsuarioDepartamentoEntity udeViejaSecretaria = dpto.getUsuarios().stream()
@@ -142,9 +147,12 @@ public class DepartamentoServiceImpl implements DepartamentoService {
                 .orElseThrow(() -> new EntityNotFoundException("Departamento no existente"));
 
         Long nuevaDireccionId = departamentoDTO.getUsuarioId();
+        if (nuevaDireccionId != null && dpto.getDireccionAdministrativa() != null
+                && nuevaDireccionId.equals(dpto.getDireccionAdministrativa().getUsuario().getId())) return;
 
-        if (nuevaDireccionId == null) {
-            throw new IllegalArgumentException("Debe enviar un direccionAdministrativaId");
+        if (nuevaDireccionId == null || nuevaDireccionId <= 0) {
+            throw new com.santimaszong.Sistema_de_Gestion_de_Programas.util.exception.ValidacionFormularioException(
+                    java.util.Map.of("usuarioId", "Seleccione un usuario válido"));
         }
 
         UsuarioDepartamentoEntity udeViejaDireccion = dpto.getUsuarios().stream()

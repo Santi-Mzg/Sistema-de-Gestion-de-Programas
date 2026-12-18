@@ -28,19 +28,7 @@ import {
 } from "lucide-react"
 import { useSetPasswordFlow } from "@/hooks/use-set-password"
 import { AboutDialog } from "@/components/modals/about-dialog"
-
-interface PasswordRequirement {
-  label: string
-  test: (password: string) => boolean
-}
-
-const passwordRequirements: PasswordRequirement[] = [
-  { label: "Mínimo 8 caracteres", test: (p) => p.length >= 8 },
-  { label: "Al menos una mayúscula", test: (p) => /[A-Z]/.test(p) },
-  { label: "Al menos una minúscula", test: (p) => /[a-z]/.test(p) },
-  { label: "Al menos un número", test: (p) => /[0-9]/.test(p) },
-  { label: "Al menos un carácter especial", test: (p) => /[!@#$%^&*(),.?":{}|<>]/.test(p) },
-]
+import { passwordRequirements } from "@/lib/password-requirements"
 
 export default function SetPasswordPage() {
   return (

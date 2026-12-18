@@ -15,7 +15,8 @@ export function useForgotPasswordFlow() {
     });
 
     if (!res.ok) {
-      throw new Error("Error al procesar la solicitud");
+      const body = await res.json().catch(() => null);
+      throw new Error(body?.errors?.legajo || body?.errors?.Error || body?.message || "Error al procesar la solicitud. Intente nuevamente.");
     }
 
     setSuccess(true);

@@ -3,22 +3,27 @@
 import { EntityDetailSkeleton } from "@/components/ui/loading-skeletons";
 import { LoadingButton } from "@/components/ui/loading-button";
 
+import { useEntityForm, hasFormChanges } from "@/hooks/use-entity-form"
+import { userDetailsSchema } from "@/lib/schemas/user"
 import type React from "react"
 
 import { useState, useEffect } from "react"
-import { useParams, useRouter } from "next/navigation"
-import { ArrowLeft, Save, User, Building2, AlertCircle } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { Save, User, AlertCircle, Check, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import type { UserResponseDTO, UserCreateDTO, UserResponseReducedDTO, UsuarioDepartamentoDTO } from "@/app/api/generated/model"
+import type { UserCreateDTO, UsuarioDepartamentoDTO } from "@/app/api/generated/model"
 import { useDept } from "@/context/dept-context"
-import { getGetUserByIdQueryKey, useGetUserById, useUpdateUser } from "@/app/api/generated/client"
+import { getMeQueryKey, useUpdateUser } from "@/app/api/generated/client"
 import { useHeader } from "@/context/header-context"
 import { toast } from "@/hooks/use-toast"
 import { useAuth } from "@/context/auth-context"
-import axios from "axios"
+import { formErrorMessage } from "@/lib/form-errors"
+import { useQueryClient } from "@tanstack/react-query"
+import { passwordRequirements } from "@/lib/password-requirements"
+import { useFormValidation } from "@/hooks/use-form-validation"
 
 export default function MainUserPage() {
   const { activeDepartamento } = useDept()
@@ -29,12 +34,13 @@ export default function MainUserPage() {
     )
   }
 
-  return <MainUserEditor activeDepartamento={activeDepartamento} />
+  return <MainUserEditor key={activeDepartamento.departamentoId} activeDepartamento={activeDepartamento} />
 }
 
 function MainUserEditor({ activeDepartamento }: { activeDepartamento: UsuarioDepartamentoDTO }) {
   const { user } = useAuth()
   const router = useRouter()
+  const queryClient = useQueryClient()
 
   const { setHeader } = useHeader()
   useEffect(() => {
@@ -45,33 +51,24 @@ function MainUserEditor({ activeDepartamento }: { activeDepartamento: UsuarioDep
     })
   }, [user])
   
-  const [isLoading, setIsLoading] = useState(false)
   const [checkNewPassword, setCheckNewPassword] = useState("")
-  const [formData, setFormData] = useState<UserCreateDTO>({
+  const [formData, setFormData, initialFormData] = useEntityForm<UserCreateDTO>({
         nombre: user?.nombre || "",
         apellido: user?.apellido || "",
         legajo: user?.legajo || "",
         email: activeDepartamento?.email || "",
         password: ""
+  }, `${activeDepartamento.departamentoId}-${user?.id}`)
+
+
+  const validation = useFormValidation(userDetailsSchema, {
+    nombre: formData.nombre ?? "", apellido: formData.apellido ?? "",
+    legajo: formData.legajo ?? "", email: formData.email ?? "",
   })
-
-
-  const [previousFormSources, setPreviousFormSources] = useState<[typeof user] | null>(null)
-  if (previousFormSources === null || previousFormSources[0] !== user) {
-    setPreviousFormSources([user])
-    if (user) {
-      setFormData({
-          nombre: user?.nombre || "",
-          apellido: user?.apellido || "",
-          legajo: user?.legajo || "",
-          email: activeDepartamento?.email || "",
-          password: ""
-      })
-    }
-  }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target
+    validation.clearFieldError(name)
     setFormData((prev) => ({
       ...prev,
       [name]: value,
@@ -81,7 +78,8 @@ function MainUserEditor({ activeDepartamento }: { activeDepartamento: UsuarioDep
   
     const { mutate, isPending } = useUpdateUser({
         mutation: {
-          onSuccess: () => { 
+          onSuccess: (updatedUser) => {
+            queryClient.setQueryData(getMeQueryKey(), updatedUser)
             toast({
               title: "✓ Éxito",
               description: "Información actualizada exitosamente",
@@ -91,59 +89,34 @@ function MainUserEditor({ activeDepartamento }: { activeDepartamento: UsuarioDep
             router.push('/'); 
           },
         onError: (error: unknown) => {
-
-          let errorMessage = "Ocurrió un error inesperado";
-
-          if (axios.isAxiosError(error)) {
-            const backendError = error.response?.data;
-            
-            errorMessage = backendError?.errors?.Error || 
-                          backendError?.message || 
-                          "Ocurrió un error inesperado";
-          } else if (error instanceof Error) {
-            errorMessage = error.message;
-          }
+          if (validation.handleServerError(error)) return
 
           toast({
             title: "✗ Error",
-            description: errorMessage,
+            description: formErrorMessage(error, "Ocurrió un error inesperado", "summary"),
             variant: "destructive",
           })
         },
     }});
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const password = formData.password ?? ""
+  const cambiaPassword = password.trim().length > 0
+  const requisitosPassword = passwordRequirements.map(requirement => ({ ...requirement, met: requirement.test(password) }))
+  const passwordValida = !cambiaPassword || requisitosPassword.every(requirement => requirement.met)
+  const passwordsCoinciden = !cambiaPassword || password === checkNewPassword
+  const hayCambiosDatos = hasFormChanges(userDetailsSchema, formData, initialFormData)
+  const puedeGuardar = !!user?.id && validation.valid && (hayCambiosDatos || cambiaPassword)
+    && passwordValida && passwordsCoinciden && !isPending
+
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    setIsLoading(true)
-
-    try {
-      if(user?.id) {
-        if(formData.password && formData.password !== checkNewPassword) {
-          toast({
-            title: "✗ Error",
-            description: "Las contraseñas no coinciden",
-            variant: "destructive",
-          })
-          setIsLoading(false)
-          return
-        }
-
-        mutate({
-            deptId: activeDepartamento.departamentoId || 0,
-            id: user.id, 
-            data: formData
-        });
-        
-      }
-    } catch (error) {
-      toast({
-        title: "✗ Error",
-        description: error instanceof Error ? error.message : "Error cargando los datos",
-        variant: "destructive",
-      })
-    } finally {
-      setIsLoading(false)
-    }
+    const datosUsuario = validation.validateSubmit()
+    if (!puedeGuardar || !user?.id || !datosUsuario) return
+    mutate({
+      deptId: activeDepartamento.departamentoId!,
+      id: user.id,
+      data: cambiaPassword ? { ...datosUsuario, password } : datosUsuario,
+    })
   }
 
 
@@ -168,12 +141,12 @@ function MainUserEditor({ activeDepartamento }: { activeDepartamento: UsuarioDep
             <Card className="border-2 border-border shadow-xl">
               <CardHeader className="bg-linear-to-r from-primary/5 to-accent/5 border-b-2 border-border">
                 <CardTitle className="text-2xl text-primary flex items-center gap-2">
-                  Información general
+                  Información de la cuenta departamental
                 </CardTitle>
-                <CardDescription className="text-base">Actualiza sus datos básicos</CardDescription>
               </CardHeader>
               <CardContent className="p-6">
-                <form onSubmit={handleSubmit} className="space-y-6">
+                <form onSubmit={handleSubmit} noValidate className="space-y-6">
+                  <fieldset disabled={isPending} className="min-w-0 space-y-6">
                   <div className="space-y-2">
                     <Label htmlFor="nombre" className="text-sm font-semibold">
                       Nombre *
@@ -181,60 +154,72 @@ function MainUserEditor({ activeDepartamento }: { activeDepartamento: UsuarioDep
                     <Input
                       id="nombre"
                       name="nombre"
+                      {...validation.fieldProps("nombre")}
                       value={formData.nombre}
                       onChange={handleChange}
                       placeholder="Ej: Gonzalo"
                       required
                       className="border-2 border-border focus:border-primary"
                     />
+                    {validation.errors.nombre && <p id="nombre-error" role="alert" className="text-red-500 text-sm">{validation.errors.nombre}</p>}
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
                       <Label htmlFor="apellido" className="text-sm font-semibold">
-                        Apellido
+                        Apellido *
                       </Label>
                       <Input
                         id="apellido"
                         name="apellido"
+                        required
+                        {...validation.fieldProps("apellido")}
                         value={formData.apellido}
                         onChange={handleChange}
                         placeholder="Ej: Gonzales"
                         className="border-2 border-border focus:border-primary"
                       />
+                      {validation.errors.apellido && <p id="apellido-error" role="alert" className="text-red-500 text-sm">{validation.errors.apellido}</p>}
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
                       <Label htmlFor="legajo" className="text-sm font-semibold">
-                        Legajo
+                        Legajo *
                       </Label>
                       <Input
                         id="legajo"
                         name="legajo"
+                        required
+                        inputMode="numeric"
+                        {...validation.fieldProps("legajo")}
                         value={formData.legajo}
                         onChange={handleChange}
                         placeholder="Ej: 12345"
                         className="border-2 border-border focus:border-primary"
                       />
+                      {validation.errors.legajo && <p id="legajo-error" role="alert" className="text-red-500 text-sm">{validation.errors.legajo}</p>}
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
                       <Label htmlFor="email" className="text-sm font-semibold">
-                        Email departamental
+                        Email departamental *
                       </Label>
                       <Input
                         id="email"
                         name="email"
+                        required
+                        {...validation.fieldProps("email")}
                         type="email"
                         value={formData.email}
                         onChange={handleChange}
                         placeholder="Ej: ejemplo@correo.com"
                         className="border-2 border-border focus:border-primary"
                       />
+                      {validation.errors.email && <p id="email-error" role="alert" className="text-red-500 text-sm">{validation.errors.email}</p>}
                     </div>
                   </div>
 
@@ -247,10 +232,23 @@ function MainUserEditor({ activeDepartamento }: { activeDepartamento: UsuarioDep
                         id="password"
                         name="password"
                         type="password"
+                        autoComplete="new-password"
                         value={formData.password}
                         onChange={handleChange}
+                        aria-describedby="password-ayuda"
+                        aria-invalid={cambiaPassword && !passwordValida}
                         className="border-2 border-border focus:border-primary"
                       />
+                      <p id="password-ayuda" className="text-xs text-muted-foreground">
+                        Deje este campo vacío para conservar su contraseña actual.
+                      </p>
+                      {cambiaPassword && <ul aria-label="Requisitos de la nueva contraseña" className="space-y-1 text-xs">
+                        {requisitosPassword.map(requirement => <li key={requirement.label}
+                          className={`flex items-center gap-2 ${requirement.met ? "text-green-600" : "text-muted-foreground"}`}>
+                          {requirement.met ? <Check size={14} aria-hidden="true" /> : <X size={14} aria-hidden="true" />}
+                          {requirement.label}
+                        </li>)}
+                      </ul>}
                     </div>
                   </div>
 
@@ -263,10 +261,16 @@ function MainUserEditor({ activeDepartamento }: { activeDepartamento: UsuarioDep
                         id="checkNewPassword"
                         name="checkNewPassword"
                         type="password"
+                        autoComplete="new-password"
                         value={checkNewPassword}
                         onChange={(e) => setCheckNewPassword(e.target.value)}
+                        aria-invalid={cambiaPassword && !passwordsCoinciden}
+                        aria-describedby={cambiaPassword && !passwordsCoinciden ? "password-confirmacion-ayuda" : undefined}
                         className="border-2 border-border focus:border-primary"
                       />
+                      {cambiaPassword && !passwordsCoinciden && <p id="password-confirmacion-ayuda" role="status" className="text-xs text-destructive">
+                        {checkNewPassword ? "Las contraseñas no coinciden." : "Confirme la nueva contraseña."}
+                      </p>}
                     </div>
                   </div>
 
@@ -282,7 +286,7 @@ function MainUserEditor({ activeDepartamento }: { activeDepartamento: UsuarioDep
                     </Button>
                     <LoadingButton
                       type="submit"
-                      disabled={isPending || !formData.nombre}
+                      disabled={!puedeGuardar}
                       className="flex-1 bg-primary hover:bg-primary/90"
                       loading={isPending}
                       loadingText="Guardando..."
@@ -290,6 +294,7 @@ function MainUserEditor({ activeDepartamento }: { activeDepartamento: UsuarioDep
                       <Save size={18} className="mr-2" />Guardar cambios
                     </LoadingButton>
                   </div>
+                </fieldset>
                 </form>
               </CardContent>
             </Card>

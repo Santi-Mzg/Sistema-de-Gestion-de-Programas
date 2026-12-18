@@ -149,7 +149,10 @@ public class AuthService {
 
     @Transactional
     public void forgotPassword(ForgotPasswordRequest req) {
-        UserEntity user = userRepo.findByLegajoWithDepartamentosActivos(req.legajo())
+        if (req.legajo() == null || !req.legajo().trim().matches("[0-9]+"))
+            throw new com.santimaszong.Sistema_de_Gestion_de_Programas.util.exception.ValidacionFormularioException(
+                    java.util.Map.of("legajo", "Ingrese un legajo válido, solo con números"));
+        UserEntity user = userRepo.findByLegajoWithDepartamentosActivos(req.legajo().trim())
                 .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado"));
 
         if (!user.isEnabled()) {

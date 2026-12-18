@@ -5,9 +5,13 @@ import { LoadingButton } from "@/components/ui/loading-button";
 
 import { invalidarCambioMateria } from "@/lib/invalidacion-consultas";
 
+import { useFormValidation } from "@/hooks/use-form-validation"
+import { useEntityForm, hasFormChanges } from "@/hooks/use-entity-form"
+import { createMateriaSchema } from "@/lib/schemas/materia"
+
 import type React from "react"
 
-import { useState, useEffect } from "react"
+import { useEffect } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { ArrowLeft, Save, User, Building2, AlertCircle, Book, BookOpenText } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -20,7 +24,7 @@ import { useDept } from "@/context/dept-context"
 import { useRole } from "@/context/role-context"
 import { useHeader } from "@/context/header-context"
 import { toast } from "@/hooks/use-toast"
-import axios from "axios"
+import { formErrorMessage } from "@/lib/form-errors"
 import { useQueryClient } from "@tanstack/react-query";
 
 export default function EditMateriaPage() {
@@ -29,7 +33,6 @@ export default function EditMateriaPage() {
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
   const queryClient = useQueryClient(); 
-  const [isLoading, setIsLoading] = useState(false)
 
   const havePermissions = !(activeRole !== 'SYSTEM_ADMIN' && activeRole !== 'DIRECCION_ADMINISTRATIVA' && activeRole !== 'SECRETARIA' && activeRole !== 'ADMINISTRACION')
 
@@ -40,7 +43,7 @@ export default function EditMateriaPage() {
         queryKey: getGetMateriaQueryKey(Number(id))
       }
     });
-  const materia: MateriaResponseDTO | undefined = materiaQuery.data;
+  const materia: (MateriaResponseDTO & { areaId?: number }) | undefined = materiaQuery.data;
   
   const areasQuery = useListAreasDepartamento(activeDepartamento?.departamentoId ?? 0,
     {
@@ -74,28 +77,17 @@ export default function EditMateriaPage() {
     })
   }, [materia])
 
-  const [formData, setFormData] = useState<MateriaCreateDTO>({
-      nombre: materia?.nombre,
-      codigo: materia?.codigo,
-      areaId: areas?.find(a => a.nombre === materia?.area)?.id || areas?.[0]?.id,
-  })
+  const [formData, setFormData, initialFormData] = useEntityForm<MateriaCreateDTO>({
+    nombre: materia?.nombre ?? "",
+    codigo: materia?.codigo ?? "",
+    areaId: materia?.areaId
+  }, `${id}-${activeDepartamento?.departamentoId}`)
+  const validation = useFormValidation(createMateriaSchema, formData)
+  const hayCambios = hasFormChanges(createMateriaSchema, formData, initialFormData)
 
-  const [previousFormSources, setPreviousFormSources] = useState<[typeof materia, typeof areas, typeof activeDepartamento] | null>(null)
-  if (previousFormSources === null || previousFormSources[0] !== materia || previousFormSources[1] !== areas || previousFormSources[2] !== activeDepartamento) {
-    setPreviousFormSources([materia, areas, activeDepartamento])
-    if (materia) {
-      setFormData({
-          nombre: materia.nombre,
-          codigo: materia.codigo,
-          areaId: areas?.find(a => a.nombre === materia.area)?.id || areas?.[0]?.id,
-        })
-    }
-  }
-  
-
-  
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target
+    validation.clearFieldError(name)
     setFormData((prev) => ({
       ...prev,
       [name]: value,
@@ -116,45 +108,23 @@ export default function EditMateriaPage() {
             router.push('/materias'); 
           },
         onError: (error: unknown) => {
-
-          let errorMessage = "Ocurrió un error inesperado";
-
-          if (axios.isAxiosError(error)) {
-            const backendError = error.response?.data;
-            
-            errorMessage = backendError?.errors?.Error || 
-                          backendError?.message || 
-                          "Ocurrió un error inesperado";
-          } else if (error instanceof Error) {
-            errorMessage = error.message;
-          }
+          if (validation.handleServerError(error)) return
 
           toast({
             title: "✗ Error",
-            description: errorMessage,
+            description: formErrorMessage(error, "Ocurrió un error inesperado", "summary"),
             variant: "destructive",
           })
         },
         }
       });
       
-  const handleSubmit = async (e: React.FormEvent) => {
+  const puedeGuardar = !!materia?.id && (havePermissions) && validation.valid && hayCambios && !isPending
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    setIsLoading(true)
-
-    try {
-      if(materia?.id) {
-        mutateDpto({
-          id: materia.id, 
-            data: formData
-        });
-        
-      }
-  } catch (error) {
-      console.error("Error updating materia:", error)
-    } finally {
-      setIsLoading(false)
-    }
+    const data = validation.validateSubmit()
+    if (!puedeGuardar || !materia?.id || !data) return
+    mutateDpto({ id: materia.id, data })
   }
   
   
@@ -237,7 +207,8 @@ export default function EditMateriaPage() {
                 <CardDescription className="text-base">Actualiza los datos básicos de la materia</CardDescription>
               </CardHeader>
               <CardContent className="p-6">
-                <form className="space-y-6">
+                <form onSubmit={handleSubmit} noValidate className="space-y-6">
+                  <fieldset disabled={isPending} className="min-w-0 space-y-6">
                   <div className="space-y-2">
                     <Label htmlFor="nombre" className="text-sm font-semibold">
                       Nombre del materia *
@@ -245,6 +216,7 @@ export default function EditMateriaPage() {
                     <Input
                       id="nombre"
                       name="nombre"
+                      {...validation.fieldProps("nombre")}
                       value={formData.nombre}
                       onChange={handleChange}
                       placeholder="Ej: Análisis Matemático I"
@@ -252,6 +224,7 @@ export default function EditMateriaPage() {
                       className="border-2 border-border focus:border-primary"
                       readOnly={!havePermissions}
                     />
+                    {validation.errors.nombre && <p id="nombre-error" role="alert" className="text-red-500 text-sm">{validation.errors.nombre}</p>}
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -262,12 +235,15 @@ export default function EditMateriaPage() {
                       <Input
                         id="codigo"
                         name="codigo"
+                      {...validation.fieldProps("codigo")}
                         value={formData.codigo}
                         onChange={handleChange}
                         placeholder="Ej: 12345"
                         className="border-2 border-border focus:border-primary"
                         readOnly={!havePermissions}
+                      required
                       />
+                    {validation.errors.codigo && <p id="codigo-error" role="alert" className="text-red-500 text-sm">{validation.errors.codigo}</p>}
                     </div>
 
                     <div className="space-y-2">
@@ -276,12 +252,13 @@ export default function EditMateriaPage() {
                       </Label>
                       {havePermissions ? 
                         <select
-                          id="area"
+                          id="areaId"
+                          {...validation.fieldProps("areaId")}
                           value={formData.areaId?.toString() ?? ""}
-                          onChange={(e) => setFormData((prev) => ({
+                          onChange={(e) => { validation.clearFieldError("areaId"); setFormData((prev) => ({
                             ...prev,
                             areaId: Number(e.target.value),
-                          }))}
+                          }))}}
                           className="flex h-9 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                           required
                         >
@@ -301,6 +278,7 @@ export default function EditMateriaPage() {
                           readOnly
                           />
                       }
+                      {validation.errors.areaId && <p id="areaId-error" role="alert" className="text-red-500 text-sm">{validation.errors.areaId}</p>}
                     </div>
                   </div>
 
@@ -317,9 +295,8 @@ export default function EditMateriaPage() {
                         Cancelar
                       </Button>
                       <LoadingButton
-                        type="button"
-                        onClick={handleSubmit}
-                        disabled={isPending || !formData.nombre}
+                        type="submit"
+                        disabled={!puedeGuardar}
                         className="flex-1 bg-primary hover:bg-primary/90"
                         loading={isPending}
                         loadingText="Guardando..."
@@ -328,6 +305,7 @@ export default function EditMateriaPage() {
                       </LoadingButton>
                     </div>
                   }
+                </fieldset>
                 </form>
               </CardContent>
             </Card>

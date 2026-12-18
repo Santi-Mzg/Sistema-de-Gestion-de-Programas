@@ -21,7 +21,7 @@ import { useDept } from "@/context/dept-context"
 import { useRole } from "@/context/role-context"
 import { useQueryClient } from "@tanstack/react-query";
 import { useHeader } from "@/context/header-context"
-import axios from "axios"
+import { formErrorMessage } from "@/lib/form-errors"
 import { LabelWithTooltip } from "../ui/label-with-tooltip"
 
 interface SyllabusFormProps {
@@ -63,21 +63,9 @@ export function SyllabusSecretariaForm({ id }: SyllabusFormProps) {
 
       onError: (error: unknown) => {
 
-        let errorMessage = "Ocurrió un error inesperado";
-
-        if (axios.isAxiosError(error)) {
-          const backendError = error.response?.data;
-
-            errorMessage = backendError?.errors?.Error ||
-                          backendError?.message ||
-                        "Ocurrió un error inesperado";
-        } else if (error instanceof Error) {
-          errorMessage = error.message;
-        }
-
         toast({
           title: "✗ Error",
-          description: errorMessage,
+          description: formErrorMessage(error, "Ocurrió un error inesperado", "summary"),
           variant: "destructive",
         })
       },
@@ -162,7 +150,7 @@ export function SyllabusSecretariaForm({ id }: SyllabusFormProps) {
   }
 
   return (
-    <form className="space-y-8 pb-8">
+    <form className="space-y-8 pb-8" onSubmit={event => event.preventDefault()}>
       {/* BLOQUE ÚNICO */}
       <div className="border-l-4 border-primary px-3 py-4 sm:px-6 bg-primary/5 rounded-r-lg space-y-6">
         <h2 className="text-lg font-bold text-primary">Información básica</h2>

@@ -57,6 +57,7 @@ public class AreaServiceImpl implements AreaService {
     @Override
     @Transactional
     public AreaResponseDTO createArea(Long deptId, AreaCreateDTO areaDTO){
+        com.santimaszong.Sistema_de_Gestion_de_Programas.util.ValidacionEntidades.area(areaDTO, true);
         AreaEntity areaEntity = areaMapper.toEntity(areaDTO);
 
 
@@ -116,9 +117,9 @@ public class AreaServiceImpl implements AreaService {
     @Override
     @Transactional
     public AreaResponseDTO updateArea(Long id, AreaCreateDTO datos) {
+        com.santimaszong.Sistema_de_Gestion_de_Programas.util.ValidacionEntidades.area(datos, false);
         AreaEntity area = getEntityById(id);
-        if (datos.getNombre() == null || datos.getNombre().isBlank()) throw new IllegalArgumentException("El nombre del área es obligatorio");
-        area.setNombre(datos.getNombre().trim());
+        if (datos.getNombre() != null) area.setNombre(datos.getNombre());
         return areaMapper.toDTO(areaRepository.save(area));
     }
 

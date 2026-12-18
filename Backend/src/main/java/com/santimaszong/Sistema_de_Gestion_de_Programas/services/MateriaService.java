@@ -9,6 +9,7 @@ import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.enums.Rol;
 import org.springframework.data.domain.Pageable;
 
 public interface MateriaService {
+    Long getAreaDepartamentoId(Long areaId);
     MateriaResponseDTO createMateria(MateriaCreateDTO user);
     MateriaResponseDTO getMateriaById(Long id);
     MateriaEntity getEntityById(Long id);

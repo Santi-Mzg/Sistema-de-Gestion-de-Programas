@@ -32,6 +32,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class MateriaServiceImpl implements MateriaService {
+    @Override
+    public Long getAreaDepartamentoId(Long areaId) { return areaService.getEntityById(areaId).getDepartamento().getId(); }
 
     private final MateriaRepository materiaRepository;
     private final CarreraService carreraService;
@@ -59,6 +61,7 @@ public class MateriaServiceImpl implements MateriaService {
     @Override
     @Transactional
     public MateriaResponseDTO createMateria(MateriaCreateDTO materiaDTO){
+        com.santimaszong.Sistema_de_Gestion_de_Programas.util.ValidacionEntidades.materia(materiaDTO, true);
         MateriaEntity materiaEntity = materiaMapper.toEntity(materiaDTO);
 
         AreaEntity area = areaService.getEntityById(materiaDTO.getAreaId());
@@ -149,6 +152,7 @@ public class MateriaServiceImpl implements MateriaService {
     @Override
     @Transactional
     public MateriaResponseDTO updateMateria(Long id, MateriaCreateDTO datos, String legajo, Long deptId, Rol rol) {
+        com.santimaszong.Sistema_de_Gestion_de_Programas.util.ValidacionEntidades.materia(datos, false);
         UsuarioDepartamentoEntity actor = contexto.exigir(legajo, deptId, rol);
         if (rol != Rol.ADMINISTRACION && rol != Rol.SECRETARIA
                 && rol != Rol.DIRECCION_ADMINISTRATIVA && rol != Rol.SYSTEM_ADMIN) {

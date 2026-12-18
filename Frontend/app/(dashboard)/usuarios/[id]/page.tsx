@@ -5,22 +5,27 @@ import { LoadingButton } from "@/components/ui/loading-button";
 
 import { invalidarCambioUsuario } from "@/lib/invalidacion-consultas";
 
+import { useEntityForm, hasFormChanges } from "@/hooks/use-entity-form"
+import { userDetailsSchema } from "@/lib/schemas/user"
 import type React from "react"
 
-import { useState, useEffect } from "react"
+import { useEffect } from "react"
 import { useParams, useRouter } from "next/navigation"
-import { ArrowLeft, Save, User, Building2, AlertCircle } from "lucide-react"
+import { Save, User, AlertCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import type { UserResponseDTO, UserCreateDTO, UserResponseReducedDTO, UsuarioDepartamentoDTO } from "@/app/api/generated/model"
+import type { UserResponseDTO, UserCreateDTO, UsuarioDepartamentoDTO } from "@/app/api/generated/model"
+import { useAuth } from "@/context/auth-context"
+import { useRole } from "@/context/role-context"
 import { useDept } from "@/context/dept-context"
 import { getGetUserByIdQueryKey, useGetUserById, useUpdateUser } from "@/app/api/generated/client"
 import { useHeader } from "@/context/header-context"
 import { toast } from "@/hooks/use-toast"
-import axios from "axios"
+import { formErrorMessage } from "@/lib/form-errors"
 import { useQueryClient } from "@tanstack/react-query";
+import { useFormValidation } from "@/hooks/use-form-validation"
 
 export default function EditUserPage() {
   const { activeDepartamento } = useDept()
@@ -33,10 +38,12 @@ export default function EditUserPage() {
   }
 
 
-  return <EditUserEditor activeDepartamento={activeDepartamento} />
+  return <EditUserEditor key={activeDepartamento.departamentoId} activeDepartamento={activeDepartamento} />
 }
 
 function EditUserEditor({ activeDepartamento }: { activeDepartamento: UsuarioDepartamentoDTO }) {
+  const { user: actor } = useAuth()
+  const { activeRole } = useRole()
   const { id } = useParams<{ id: string }>()
   const queryClient = useQueryClient()
   const router = useRouter()
@@ -59,30 +66,22 @@ function EditUserEditor({ activeDepartamento }: { activeDepartamento: UsuarioDep
     })
   }, [user])
   
-  const [isLoading, setIsLoading] = useState(false)
-  const [formData, setFormData] = useState<UserCreateDTO>({
+  const [formData, setFormData, initialFormData] = useEntityForm<UserCreateDTO>({
         nombre: user?.nombre || "",
         apellido: user?.apellido || "",
         legajo: user?.legajo || "",
         email: userDpto?.email || "",
+  }, `${activeDepartamento.departamentoId}-${user?.id}`)
+
+
+  const validation = useFormValidation(userDetailsSchema, {
+    nombre: formData.nombre ?? "", apellido: formData.apellido ?? "",
+    legajo: formData.legajo ?? "", email: formData.email ?? "",
   })
-
-
-  const [previousFormSources, setPreviousFormSources] = useState<[typeof user] | null>(null)
-  if (previousFormSources === null || previousFormSources[0] !== user) {
-    setPreviousFormSources([user])
-    if (user) {
-      setFormData({
-          nombre: user?.nombre || "",
-          apellido: user?.apellido || "",
-          legajo: user?.legajo || "",
-          email: userDpto?.email || "",
-      })
-    }
-  }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target
+    validation.clearFieldError(name)
     setFormData((prev) => ({
       ...prev,
       [name]: value,
@@ -104,45 +103,29 @@ function EditUserEditor({ activeDepartamento }: { activeDepartamento: UsuarioDep
             router.push('/usuarios'); 
           },
         onError: (error: unknown) => {
-
-          let errorMessage = "Ocurrió un error inesperado";
-
-          if (axios.isAxiosError(error)) {
-            const backendError = error.response?.data;
-            
-            errorMessage = backendError?.errors?.Error || 
-                          backendError?.message || 
-                          "Ocurrió un error inesperado";
-          } else if (error instanceof Error) {
-            errorMessage = error.message;
-          }
+          if (validation.handleServerError(error)) return
 
           toast({
             title: "✗ Error",
-            description: errorMessage,
+            description: formErrorMessage(error, "Ocurrió un error inesperado", "summary"),
             variant: "destructive",
           })
         },
     }});
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsLoading(true)
+  const puedeEditar = actor?.id === user?.id || ['SYSTEM_ADMIN', 'DIRECCION_ADMINISTRATIVA', 'SECRETARIA', 'ADMINISTRACION'].includes(activeRole ?? '')
+  const hayCambios = hasFormChanges(userDetailsSchema, formData, initialFormData)
+  const puedeGuardar = !!user?.id && !!userDpto && puedeEditar && validation.valid && hayCambios && !isPending
 
-    try {
-      if(user?.id) {
-        mutate({
-            deptId: activeDepartamento.departamentoId || 0,
-            id: user.id, 
-            data: formData
-        });
-        
-      }
-    } catch (error) {
-      console.error("Error updating User:", error)
-    } finally {
-      setIsLoading(false)
-    }
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    const datosUsuario = validation.validateSubmit()
+    if (!puedeGuardar || !user?.id || !datosUsuario) return
+    mutate({
+      deptId: activeDepartamento.departamentoId!,
+      id: user.id,
+      data: datosUsuario,
+    })
   }
 
 
@@ -188,7 +171,8 @@ function EditUserEditor({ activeDepartamento }: { activeDepartamento: UsuarioDep
                 <CardDescription className="text-base">Actualiza los datos básicos del usuario</CardDescription>
               </CardHeader>
               <CardContent className="p-6">
-                <form className="space-y-6">
+                <form onSubmit={handleSubmit} noValidate className="space-y-6">
+                  <fieldset disabled={isPending} className="min-w-0 space-y-6">
                   <div className="space-y-2">
                     <Label htmlFor="nombre" className="text-sm font-semibold">
                       Nombre *
@@ -196,60 +180,76 @@ function EditUserEditor({ activeDepartamento }: { activeDepartamento: UsuarioDep
                     <Input
                       id="nombre"
                       name="nombre"
+                      {...validation.fieldProps("nombre")}
                       value={formData.nombre}
                       onChange={handleChange}
+                      readOnly={!puedeEditar}
                       placeholder="Ej: Gonzalo"
                       required
                       className="border-2 border-border focus:border-primary"
                     />
+                    {validation.errors.nombre && <p id="nombre-error" role="alert" className="text-red-500 text-sm">{validation.errors.nombre}</p>}
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
                       <Label htmlFor="apellido" className="text-sm font-semibold">
-                        Apellido
+                        Apellido *
                       </Label>
                       <Input
                         id="apellido"
                         name="apellido"
+                        required
+                        {...validation.fieldProps("apellido")}
                         value={formData.apellido}
                         onChange={handleChange}
+                      readOnly={!puedeEditar}
                         placeholder="Ej: Gonzales"
                         className="border-2 border-border focus:border-primary"
                       />
+                      {validation.errors.apellido && <p id="apellido-error" role="alert" className="text-red-500 text-sm">{validation.errors.apellido}</p>}
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
                       <Label htmlFor="legajo" className="text-sm font-semibold">
-                        Legajo
+                        Legajo *
                       </Label>
                       <Input
                         id="legajo"
                         name="legajo"
+                        required
+                        inputMode="numeric"
+                        {...validation.fieldProps("legajo")}
                         value={formData.legajo}
                         onChange={handleChange}
+                      readOnly={!puedeEditar}
                         placeholder="Ej: 12345"
                         className="border-2 border-border focus:border-primary"
                       />
+                      {validation.errors.legajo && <p id="legajo-error" role="alert" className="text-red-500 text-sm">{validation.errors.legajo}</p>}
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
                       <Label htmlFor="email" className="text-sm font-semibold">
-                        Email departamental
+                        Email departamental *
                       </Label>
                       <Input
                         id="email"
                         name="email"
+                        required
+                        {...validation.fieldProps("email")}
                         type="email"
                         value={formData.email}
                         onChange={handleChange}
+                      readOnly={!puedeEditar}
                         placeholder="Ej: ejemplo@correo.com"
                         className="border-2 border-border focus:border-primary"
                       />
+                      {validation.errors.email && <p id="email-error" role="alert" className="text-red-500 text-sm">{validation.errors.email}</p>}
                     </div>
                   </div>
 
@@ -264,9 +264,8 @@ function EditUserEditor({ activeDepartamento }: { activeDepartamento: UsuarioDep
                       Cancelar
                     </Button>
                     <LoadingButton
-                      type="button"
-                      onClick={handleSubmit}
-                      disabled={isPending || !formData.nombre}
+                      type="submit"
+                      disabled={!puedeGuardar}
                       className="flex-1 bg-primary hover:bg-primary/90"
                       loading={isPending}
                       loadingText="Guardando..."
@@ -274,6 +273,7 @@ function EditUserEditor({ activeDepartamento }: { activeDepartamento: UsuarioDep
                       <Save size={18} className="mr-2" />Guardar cambios
                     </LoadingButton>
                   </div>
+                </fieldset>
                 </form>
               </CardContent>
             </Card>

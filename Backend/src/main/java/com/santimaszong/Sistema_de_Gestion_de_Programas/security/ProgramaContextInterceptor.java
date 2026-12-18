@@ -37,7 +37,7 @@ public class ProgramaContextInterceptor implements HandlerInterceptor {
         if (rolParam != null && !rol.name().equals(rolParam)) throw new AccessDeniedException("El rol de la operación no coincide con el rol activo");
         @SuppressWarnings("unchecked")
         Map<String,String> vars = (Map<String,String>) req.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE);
-        String uri = req.getRequestURI();
+        String uri = org.springframework.web.util.UrlPathHelper.defaultInstance.getLookupPathForRequest(req);
         if (vars != null && vars.containsKey("deptId") && !dept.toString().equals(vars.get("deptId")))
             throw new AccessDeniedException("La operación no corresponde al departamento activo");
         if (uri.endsWith("/administrativo-carga") || (req.getMethod().equals("POST") && uri.matches(".*/departamentos/[^/]+/programas"))) exigirRol(rol, Rol.ADMINISTRACION);

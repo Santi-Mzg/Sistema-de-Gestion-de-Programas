@@ -21,15 +21,21 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Page;
 
 import jakarta.persistence.EntityNotFoundException;
+import com.santimaszong.Sistema_de_Gestion_de_Programas.util.ValidacionEntidades;
+import com.santimaszong.Sistema_de_Gestion_de_Programas.util.exception.ValidacionFormularioException;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 
 @Service
 public class UserServiceImpl implements UserService {
+
+    private static final Pattern COMPLEJIDAD_PASSWORD = Pattern.compile(
+            "(?s)(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[!@#$%^&*(),.?\":{}|<>]).*");
 
     private final UserRepository userRepository;
     private final PasswordTokenRepository tokenRepository;
@@ -64,6 +70,7 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public UserResponseDTO createUser(Long deptId, UserCreateDTO userDTO){
+        ValidacionEntidades.usuario(userDTO, true);
         UserEntity user;
         boolean nuevoUsuario = false;
 
@@ -79,7 +86,8 @@ public class UserServiceImpl implements UserService {
                 UsuarioDepartamentoEntity ude = existingUDE.get();
 
                 if(ude.isActivo()) { // Esta activo
-                    throw new IllegalArgumentException("Usuario ya registrado en el departamento indicado");
+                    throw ValidacionFormularioException.usuario(
+                            java.util.Map.of("legajo", "El usuario ya está registrado en este departamento"));
                 }
 
                 // Sino lo reactivamos
@@ -290,7 +298,13 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public UserResponseDTO updateUser(Long id, Long deptId, UserCreateDTO userDTO) {
+        ValidacionEntidades.usuario(userDTO, false);
         return userRepository.findById(id).map(existingUser -> {
+            String nuevaPassword = userDTO.getPassword();
+            boolean cambiaPassword = nuevaPassword != null && !nuevaPassword.isBlank();
+            if (cambiaPassword && (nuevaPassword.length() < 8 || !COMPLEJIDAD_PASSWORD.matcher(nuevaPassword).matches())) {
+                throw new IllegalStateException("La nueva contraseña debe tener al menos 8 caracteres, una mayúscula, una minúscula, un número y un carácter especial.");
+            }
             Optional.ofNullable(userDTO.getNombre()).ifPresent(existingUser::setNombre);
             Optional.ofNullable(userDTO.getApellido()).ifPresent(existingUser::setApellido);
             Optional.ofNullable(userDTO.getLegajo()).ifPresent(existingUser::setLegajo);
@@ -301,9 +315,9 @@ public class UserServiceImpl implements UserService {
                 }
                 ude.setEmail(email);
             });
-            Optional.ofNullable(userDTO.getPassword()).ifPresent( password -> {
-                existingUser.setPassword(passwordEncoder.encode(password));
-            });
+            if (cambiaPassword) {
+                existingUser.setPassword(passwordEncoder.encode(nuevaPassword));
+            }
 
             UserEntity savedUserEntity = userRepository.save(existingUser);
 

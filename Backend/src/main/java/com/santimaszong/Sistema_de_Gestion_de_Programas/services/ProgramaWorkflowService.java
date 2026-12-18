@@ -69,7 +69,7 @@ public class ProgramaWorkflowService {
                 throw new IllegalStateException("El programa no está pendiente de Secretaría inicial");
             cargarSecretaria(programa, datos, actor);
             validarAdministracion(programa);
-            exigirTexto(programa.getContenidosMinimos(), "Los contenidos mínimos son obligatorios");
+            exigirTexto(programa.getContenidosMinimos(), "contenidosMinimos", "Los contenidos mínimos son obligatorios");
             validarBloques(programa);
             programa.registrarNuevoEstado(EstadoPrograma.PENDIENTE_DE_DOCENTE, actor, rol, null);
             UsuarioDepartamentoEntity docente = programa.getDocenteResponsable();
@@ -220,8 +220,10 @@ public class ProgramaWorkflowService {
         if (datos.getCargaHorariaSemanal() != null) { positivo(datos.getCargaHorariaSemanal(), "Carga horaria semanal"); programa.setCargaHorariaSemanal(datos.getCargaHorariaSemanal()); }
         if (datos.getCantidadSemanas() != null) { positivo(datos.getCantidadSemanas(), "Cantidad de semanas"); programa.setCantidadSemanas(datos.getCantidadSemanas()); }
         if (datos.getCreditos() != null) { positivo(datos.getCreditos(), "Créditos"); programa.setCreditos(datos.getCreditos()); }
-        if (programa.getCargaHorariaSemanal() != null && programa.getCantidadSemanas() != null)
-            programa.setCargaHorariaTotal(Math.multiplyExact(programa.getCargaHorariaSemanal(), programa.getCantidadSemanas()));
+        if (programa.getCargaHorariaSemanal() != null && programa.getCantidadSemanas() != null) {
+            try { programa.setCargaHorariaTotal(Math.multiplyExact(programa.getCargaHorariaSemanal(), programa.getCantidadSemanas())); }
+            catch (ArithmeticException ex) { throw new ValidacionProgramaException("cargaHorariaSemanal", "La carga horaria total resultante es demasiado grande"); }
+        }
     }
 
     private void cargarSecretaria(ProgramaEntity programa, ProgramaCargaDTO datos, UsuarioDepartamentoEntity actor) {
@@ -234,7 +236,7 @@ public class ProgramaWorkflowService {
         List<ProgramaCarreraEntity> nuevos = new ArrayList<>();
         for (ProgramaCarreraCreateDTO entrada : datos.getBloqueMultiple()) {
             if (entrada.getCarreraPlanId() == null || !incluidos.add(entrada.getCarreraPlanId()))
-                throw new ValidacionProgramaException("Cada bloque debe tener un plan distinto");
+                throw new ValidacionProgramaException("bloqueMultiple." + nuevos.size() + ".carreraPlanId", "Cada bloque debe tener un plan distinto");
             CarreraPlanEntity plan = planes.findById(entrada.getCarreraPlanId()).orElseThrow(() -> new EntityNotFoundException("Plan no existente"));
             ProgramaCarreraEntity pc = anteriores.getOrDefault(plan.getId(), new ProgramaCarreraEntity());
             pc.setPrograma(programa); pc.setCarreraPlan(plan); pc.setUbicacionEnPlan(entrada.getUbicacionEnPlan());
@@ -279,15 +281,15 @@ public class ProgramaWorkflowService {
 
     private void validarDocente(ProgramaEntity p) {
         positivo(p.getCargaHorariaPractica(), "Carga práctica");
-        exigirTexto(p.getFundamentacion(), "Complete la fundamentación"); exigirTexto(p.getObjetivos(), "Complete los objetivos");
-        exigirTexto(p.getProgramaAnalitico(), "Complete el programa analítico"); exigirTexto(p.getMetodologia(), "Complete la metodología");
-        exigirTexto(p.getModalidadEvaluacion(), "Complete la evaluación"); exigirTexto(p.getBibliografia(), "Complete la bibliografía");
+        exigirTexto(p.getFundamentacion(), "fundamentacion", "Complete la fundamentación"); exigirTexto(p.getObjetivos(), "objetivos", "Complete los objetivos");
+        exigirTexto(p.getProgramaAnalitico(), "programaAnalitico", "Complete el programa analítico"); exigirTexto(p.getMetodologia(), "metodologia", "Complete la metodología");
+        exigirTexto(p.getModalidadEvaluacion(), "modalidadEvaluacion", "Complete la evaluación"); exigirTexto(p.getBibliografia(), "bibliografia", "Complete la bibliografía");
     }
 
     private void validarBloques(ProgramaEntity p) {
-        if (p.getBloqueMultiple().isEmpty()) throw new ValidacionProgramaException("Debe agregar al menos una carrera y plan");
+        if (p.getBloqueMultiple().isEmpty()) throw new ValidacionProgramaException("bloqueMultiple", "Debe agregar al menos una carrera y plan");
         for (ProgramaCarreraEntity pc : p.getBloqueMultiple()) {
-            exigirTexto(pc.getUbicacionEnPlan(), "Complete la ubicación en el plan");
+            exigirTexto(pc.getUbicacionEnPlan(), "bloqueMultiple." + p.getBloqueMultiple().indexOf(pc) + ".ubicacionEnPlan", "Complete la ubicación en el plan");
             UsuarioDepartamentoEntity ccc = pc.getCarreraPlan().getCarrera().getComision();
             if (ccc == null || !ccc.isActivo() || !ccc.hasRole(Rol.COORDINACION_COMISION_CURRICULAR))
                 throw new IllegalStateException("Debe asignar CCC activa a la carrera " + pc.getCarreraPlan().getCarrera().getNombre());
@@ -356,6 +358,16 @@ public class ProgramaWorkflowService {
     private LocalDateTime ahora() {
         return LocalDateTime.now(ZoneId.of("America/Argentina/Buenos_Aires"));
     }
-    private void positivo(Integer valor, String nombre) { if (valor == null || valor <= 0) throw new ValidacionProgramaException(nombre + " debe ser mayor que cero"); }
+    private void positivo(Integer valor, String nombre) {
+        String campo = switch(nombre) {
+            case "Carga horaria semanal" -> "cargaHorariaSemanal";
+            case "Cantidad de semanas" -> "cantidadSemanas";
+            case "Créditos" -> "creditos";
+            case "Carga práctica" -> "cargaHorariaPractica";
+            default -> "Error";
+        };
+        if (valor == null || valor <= 0) throw new ValidacionProgramaException(campo, nombre + " debe ser mayor que cero");
+    }
+    private void exigirTexto(String valor, String campo, String mensaje) { if (valor == null || valor.isBlank()) throw new ValidacionProgramaException(campo, mensaje); }
     private void exigirTexto(String valor, String mensaje) { if (valor == null || valor.isBlank()) throw new ValidacionProgramaException(mensaje); }
 }

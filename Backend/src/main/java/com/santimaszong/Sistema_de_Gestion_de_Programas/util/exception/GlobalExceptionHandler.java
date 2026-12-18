@@ -26,6 +26,20 @@ import lombok.extern.slf4j.Slf4j;
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(org.springframework.http.converter.HttpMessageNotReadableException ex,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        return ResponseEntity.badRequest().body(HttpErrorResponse.of("Revise el formato de los datos", 400,
+                Map.of("Error", "Revise el formato de los datos. Los campos enteros no admiten decimales ni valores fuera de rango."),
+                List.of(), request.getDescription(false)));
+    }
+
+    @ExceptionHandler(ValidacionFormularioException.class)
+    public ResponseEntity<HttpErrorResponse> handleValidacionFormulario(ValidacionFormularioException ex, HttpServletRequest request) {
+        return ResponseEntity.unprocessableEntity().body(HttpErrorResponse.of(ex.getResponseMessage(), 422,
+                ex.getErrors(), List.of(), request.getRequestURI()));
+    }
+
     /**
      * Errores de validación de DTOs (@Valid).
      *
@@ -176,12 +190,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         List<String> generalErrors = new ArrayList<>();
 
 
-        // Verificamos si es el error de llave duplicada
-        if (ex.getMessage().contains("materias_codigo_key")) {
-            message = "Ya existe una materia con ese código.";
+        String constraint = "";
+        for (Throwable cause=ex; cause!=null; cause=cause.getCause()) {
+            if (cause instanceof org.hibernate.exception.ConstraintViolationException violation)
+                constraint = String.valueOf(violation.getConstraintName()).toLowerCase(java.util.Locale.ROOT);
         }
-
-        errors.put("Error" ,message);
+        if (constraint.contains("legajo")) errors.put("legajo", "Ya existe un usuario con ese legajo");
+        else if (constraint.contains("email_departamento")) errors.put("email", "Ya existe un departamento con ese email");
+        else if (constraint.contains("nombre_carrera")) errors.put("nombre", "Ya existe una carrera con ese nombre");
+        else if (constraint.contains("uk_carrera_anio_version")) errors.put("version", "Ya existe esa versión para el año seleccionado");
+        else if (constraint.contains("codigo") || String.valueOf(ex.getMessage()).contains("materias_codigo_key"))
+            errors.put("codigo", "Ya existe una materia con ese código");
+        else errors.put("Error", "No se pudo guardar por un conflicto con datos existentes. Revise los valores e intente nuevamente.");
+        message = errors.values().iterator().next();
 
         HttpErrorResponse response = HttpErrorResponse.of(
                 message,
@@ -238,7 +259,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ValidacionProgramaException.class)
     public ResponseEntity<HttpErrorResponse> handleEntrada(ValidacionProgramaException ex, HttpServletRequest request) {
         return ResponseEntity.badRequest().body(HttpErrorResponse.of("Datos inválidos", 400,
-                Map.of("Error", ex.getMessage()), List.of(), request.getRequestURI()));
+                ex.getErrors().isEmpty() ? Map.of("Error", ex.getMessage()) : ex.getErrors(), List.of(), request.getRequestURI()));
     }
 
     /** Última barrera: nunca exponer detalles internos en una respuesta HTTP 500. */

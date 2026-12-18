@@ -30,7 +30,11 @@ public class MateriaController {
 
 
     @PostMapping("/materias")
-    public ResponseEntity<MateriaResponseDTO> createMateria(@RequestBody MateriaCreateDTO materia) {
+    public ResponseEntity<MateriaResponseDTO> createMateria(@RequestBody MateriaCreateDTO materia,
+            @RequestHeader("X-Departamento-Activo") Long deptId) {
+        com.santimaszong.Sistema_de_Gestion_de_Programas.util.ValidacionEntidades.materia(materia, true);
+        if (!materiaService.getAreaDepartamentoId(materia.getAreaId()).equals(deptId))
+            throw new AccessDeniedException("El área no pertenece al departamento activo");
         MateriaResponseDTO createdMateria = materiaService.createMateria(materia);
 
         return new ResponseEntity<>(createdMateria, HttpStatus.CREATED);

@@ -1,5 +1,7 @@
 "use client"
 
+import { getFormFieldErrors, formErrorMessage } from "@/lib/form-errors"
+
 import { ProgramFormSkeleton } from "@/components/ui/loading-skeletons";
 import { LoadingButton } from "@/components/ui/loading-button";
 
@@ -56,7 +58,6 @@ import {
 import { cn } from "@/lib/utils"
 import { formComboboxStyles } from "@/lib/form-field-styles"
 import { useHeader } from "@/context/header-context"
-import axios from "axios"
 import { ProgramaAdminFormData, ProgramaAdminFormInput, programaAdminSchema } from "@/lib/schemas/programa"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { FieldErrors, useForm, useWatch } from "react-hook-form"
@@ -107,6 +108,7 @@ export function SyllabusCreationForm({ materiaIdInicial }: SyllabusCreationFormP
 
   const {
     register,
+    setError,
     control,
     watch,
     setValue,
@@ -237,6 +239,7 @@ export function SyllabusCreationForm({ materiaIdInicial }: SyllabusCreationFormP
 
   const { mutate: mutateSaveDraft } = useSaveDraft({
     mutation: {
+      onError: () => toast({ title: "No se pudo guardar el borrador", description: "Sus cambios siguen en pantalla. Intente nuevamente cuando se restablezca la conexión.", variant: "destructive" }),
       onSuccess: () => {
         toast({
           description: "✓ Guardado",
@@ -268,22 +271,15 @@ export function SyllabusCreationForm({ materiaIdInicial }: SyllabusCreationFormP
 
       },
         onError: (error: unknown) => {
-
-          let errorMessage = "Ocurrió un error inesperado";
-
-          if (axios.isAxiosError(error)) {
-            const backendError = error.response?.data;
-
-            errorMessage = backendError?.errors?.Error ||
-                          backendError?.message ||
-                          "Ocurrió un error inesperado";
-          } else if (error instanceof Error) {
-            errorMessage = error.message;
+          const fields = getFormFieldErrors(error, Object.keys(programaAdminSchema.shape));
+          if (Object.keys(fields).length) {
+            for (const field of Object.keys(fields)) setError(field as Parameters<typeof setError>[0], { type: 'server', message: fields[field] });
+            return;
           }
 
           toast({
             title: "✗ Error",
-            description: errorMessage,
+            description: formErrorMessage(error, "Ocurrió un error inesperado", "summary"),
             variant: "destructive",
           })
         },
@@ -291,6 +287,7 @@ export function SyllabusCreationForm({ materiaIdInicial }: SyllabusCreationFormP
   });
 
   const onSubmit = (data: ProgramaAdminFormData) => {
+    if (isPending) return
       if (programaAnioExistente) { setShowProgramaAnioExistente(true); return; }
       mutate({
           deptId: activeDepartamento!.departamentoId!,
@@ -420,6 +417,7 @@ export function SyllabusCreationForm({ materiaIdInicial }: SyllabusCreationFormP
 
     try {
       const draftData = JSON.parse(draftQuery.data.payloadJson)
+      if (!draftData || typeof draftData !== "object" || Array.isArray(draftData)) throw new Error("Borrador inválido")
       // Compatibilidad con borradores guardados antes del cambio de terminología.
       draftData.docenteResponsableId ??= draftData.profesorResponsableId;
       delete draftData.profesorResponsableId;
@@ -435,8 +433,8 @@ export function SyllabusCreationForm({ materiaIdInicial }: SyllabusCreationFormP
         description: "Se restauró un borrador exitosamente",
         variant: "info",
       });
-    } catch (error) {
-      console.error("Error loading draft:", error)
+    } catch {
+      toast({ title: "No se pudo recuperar el borrador", description: "Puede continuar completando el formulario.", variant: "destructive" })
     } finally {
     }
   }
@@ -561,7 +559,7 @@ export function SyllabusCreationForm({ materiaIdInicial }: SyllabusCreationFormP
   })
 
   useEffect(() => {
-    if (step !== "READY" || !isDirty) return
+    if (step !== "READY" || !isDirty || isPending) return
     if (!activeDepartamento?.departamentoId) return
     if (!materiaId) return
 
@@ -587,6 +585,7 @@ export function SyllabusCreationForm({ materiaIdInicial }: SyllabusCreationFormP
     activeDepartamento?.departamentoId,
     materiaId,
     activeRole,
+    isPending,
     mutateSaveDraft,
     getValues,
   ])
@@ -693,7 +692,8 @@ export function SyllabusCreationForm({ materiaIdInicial }: SyllabusCreationFormP
 
   return (
     <>
-      <form className="space-y-8">
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-8">
+        <fieldset disabled={isPending} className="min-w-0 space-y-8">
         {/* BLOQUE ÚNICO */}
         <div className="border-l-4 border-primary px-3 py-4 sm:px-6 bg-primary/5 rounded-r-lg space-y-6">
           <h2 className="text-lg font-bold text-primary">Información básica</h2>
@@ -1175,6 +1175,7 @@ export function SyllabusCreationForm({ materiaIdInicial }: SyllabusCreationFormP
               Cancelar
             </Button>
           </div>
+      </fieldset>
       </form>
 
       <ProgramaAnioExistenteDialog
