@@ -203,6 +203,23 @@ describe('ciclo del diálogo de rechazo en todos los actores', () => {
 });
 
 describe('campos y operaciones de cada formulario', () => {
+  it.each([
+    { rol: 'SECRETARIA', rechazo: 'RECHAZADO_A_SECRETARIA', destinatario: 'Secretaría Académica', Form: SyllabusSecretariaInicialForm },
+    { rol: 'ADMINISTRACION', rechazo: 'RECHAZADO_A_ADMINISTRACION', destinatario: 'Administración', Form: SyllabusAdministrativoForm },
+    { rol: 'DOCENTE', rechazo: 'RECHAZADO_A_DOCENTE', destinatario: 'Docente responsable', Form: SyllabusDocenteForm },
+  ] as const)('$destinatario ve el destinatario y el motivo del rechazo recibido', async ({ rol, rechazo, destinatario, Form }) => {
+    estado.rol = rol;
+    estado.programa!.historialEstados = [{
+      estado: rechazo, actorRol: 'DOCENTE', actor: docentes[0],
+      fecha: '2026-12-18T12:00:00Z', justificacion: 'Corregir los contenidos mínimos',
+    }];
+    mostrar(<Form id={12} />);
+    expect(screen.getByText(`Para ${destinatario}`)).toBeInTheDocument();
+    expect(screen.queryByText('Para Desconocido')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Expandir' }));
+    expect(screen.getByText('Corregir los contenidos mínimos')).toBeInTheDocument();
+  });
+
   it.each(['semanas', 'cargaSemanal', 'creditos'])('Administración no envía un decimal en %s', async id => {
     const { container } = mostrar(<SyllabusAdministrativoForm id={12} />);
     await waitFor(() => expect(control(container, 'semanas')).toHaveValue(16));

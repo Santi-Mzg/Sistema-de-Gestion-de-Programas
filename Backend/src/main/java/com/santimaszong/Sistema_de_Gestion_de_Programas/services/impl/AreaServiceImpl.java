@@ -145,10 +145,7 @@ public class AreaServiceImpl implements AreaService {
         area.setCoordinador(siguiente);
         areaRepository.saveAndFlush(area);
         if (anterior != null) {
-            if (areaRepository.countByCoordinadorId(anterior.getId()) == 0) {
-                anterior.getRoles().remove(Rol.COORDINADOR_AREA);
-            }
-            correo.sendEmailRemocionCoordinadorArea(anterior, area);
+            retirarCoordinador(anterior, area);
         }
         if (siguiente != null) {
             siguiente.getRoles().add(Rol.COORDINADOR_AREA);
@@ -157,6 +154,13 @@ public class AreaServiceImpl implements AreaService {
             circuito.omitirArea(area, actor, rol);
         }
         return areaMapper.toDTO(area);
+    }
+
+    private void retirarCoordinador(UsuarioDepartamentoEntity coordinador, AreaEntity area) {
+        if (areaRepository.countByCoordinadorId(coordinador.getId()) == 0) {
+            coordinador.getRoles().remove(Rol.COORDINADOR_AREA);
+        }
+        correo.sendEmailRemocionCoordinadorArea(coordinador, area);
     }
 
     @Override
@@ -186,7 +190,18 @@ public class AreaServiceImpl implements AreaService {
     @Override
     @Transactional
     public void deleteArea(Long id) {
-        areaRepository.deleteById(id);
+        AreaEntity area = areaRepository.findForUpdateById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Área no existente"));
+        if (!area.getMaterias().isEmpty()) {
+            throw new IllegalStateException("No se puede eliminar el área porque tiene materias asignadas. "
+                    + "Primero debe reasignar dichas materias a otras áreas.");
+        }
+        UsuarioDepartamentoEntity coordinador = area.getCoordinador();
+        areaRepository.delete(area);
+        areaRepository.flush();
+        if (coordinador != null) {
+            retirarCoordinador(coordinador, area);
+        }
     }
 
     @Override
