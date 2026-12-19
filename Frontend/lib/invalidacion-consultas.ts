@@ -104,6 +104,10 @@ interface CambioArea {
 }
 
 export function invalidarCambioArea(client: QueryClient, { departamentoId, areaId, eliminado }: CambioArea) {
+  if (eliminado && departamentoId !== undefined) {
+    if (areaId !== undefined) client.removeQueries({ queryKey: getGetAreaQueryKey(areaId) });
+    return invalidarAsignacionesDepartamento(client, departamentoId);
+  }
   return invalidarListadoYDetalle(client, getListAreasDepartamentoQueryKey(departamentoId),
     areaId === undefined ? undefined : getGetAreaQueryKey(areaId), eliminado);
 }

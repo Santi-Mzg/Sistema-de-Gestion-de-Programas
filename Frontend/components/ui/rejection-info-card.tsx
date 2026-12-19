@@ -31,6 +31,7 @@ export function RejectionInfoCard({ estadoHistorico }: RejectionInfoCardProps) {
   const getRejectionType = (estado?: string) => {
     if (estado === "RECHAZADO_A_ADMINISTRACION") return "Administración"
     if (estado === "RECHAZADO_A_DOCENTE") return "Docente responsable"
+    if (estado === "RECHAZADO_A_SECRETARIA") return "Secretaría Académica"
     return "Desconocido"
   }
 
