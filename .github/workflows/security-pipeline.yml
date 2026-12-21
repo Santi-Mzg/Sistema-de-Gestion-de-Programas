@@ -34,9 +34,9 @@
 
 on:
   push:
-    branches: [main, spring-boot-4-migration]
+    branches: [produccion-cloud]
   pull_request:
-    branches: [main, spring-boot-4-migration]
+    branches: [produccion-cloud]
 
 permissions:
   contents: read
