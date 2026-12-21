@@ -247,9 +247,9 @@ Backend y frontend declaran la versión de aplicación **1.3.1**. Las versiones 
 | Email | Interfaz EmailSender / Resend |
 | Documentación API | SpringDoc OpenAPI / Swagger |
 | Contenedores | Docker / Docker Compose |
-| CI / Seguridad | GitHub Actions; Java 21 y Node.js 22 |
+| CI / Seguridad | GitHub Actions; Java 21 y Node.js 24 |
 
-Para desarrollo y verificaciones frontend se utiliza Node.js 22, al menos 22.13 para las dependencias actuales de lint. El Dockerfile frontend todavía usa Node.js 20 Alpine; esa base no está alineada con el runtime de CI.
+Para desarrollo y verificaciones frontend se utiliza Node.js 24. El Dockerfile frontend utiliza Node.js 24 Alpine tanto para la compilación como para la ejecución, alineado con el runtime de CI.
 
 ---
 
@@ -508,7 +508,7 @@ CI ejecuta además `npm run build`. Estas comprobaciones no sustituyen las prueb
 
 # Pipeline DevSecOps
 
-El pipeline de GitHub Actions se ejecuta ante pushes y Pull Requests dirigidos a **`main`**. Utiliza Java 21 y Node.js 22; el backend se verifica con H2 y PostgreSQL 17 desechable.
+El pipeline de GitHub Actions se ejecuta ante pushes y Pull Requests dirigidos a **`main`**. Utiliza Java 21 y Node.js 24; el backend se verifica con H2 y PostgreSQL 17 desechable.
 
 El pipeline contempla:
 
@@ -551,7 +551,7 @@ No se recomienda trabajar directamente sobre `main`.
 
 # Despliegue
 
-Backend y frontend disponen de Dockerfiles y de un Compose principal para facilitar su instalación. La base de imagen Node.js 20 del frontend todavía difiere de Node.js 22 utilizado en CI.
+Backend y frontend disponen de Dockerfiles y de un Compose principal para facilitar su instalación. La imagen del frontend utiliza Node.js 24 Alpine, alineada con Node.js 24 utilizado en CI.
 
 La arquitectura de despliegue requiere, como mínimo:
 

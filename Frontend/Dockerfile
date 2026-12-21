@@ -1,5 +1,5 @@
 # 1. BUILD STAGE (Compilación de Assets)
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 WORKDIR /app
 
 COPY package.json package-lock.json ./
@@ -8,7 +8,7 @@ COPY . .
 RUN npm run build
 
 # 2. RUNNER STAGE (Contenedor final, solo lo necesario para servir)
-FROM node:20-alpine
+FROM node:24-alpine
 WORKDIR /app
 
 # Copia solo los archivos de producción
