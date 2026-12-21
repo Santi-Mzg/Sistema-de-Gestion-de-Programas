@@ -11,7 +11,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.web.reactive.function.client.WebClient;
 
 @Service
-@Profile("!dev-local")
+@Profile("!dev-local & !dast")
 public class GeminiBibliografiaFormatterService implements BibliografiaFormatterService {
 
     private final WebClient webClient;

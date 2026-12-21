@@ -27,16 +27,15 @@
 #
 # Required repository secrets:
 #   JWT_SECRET_TEST  — JWT key for backend in DAST mode (can be dummy)
-#   GEMINI_API_KEY   — can be dummy ("test") for DAST
-#   RESEND_API_KEY   — can be dummy ("test") for DAST
+# DAST uses simulated integrations; real Gemini/Resend keys are not required.
 #   GITLEAKS_LICENSE — required only for private repositories
 # ─────────────────────────────────────────────────────────────────────────────
 
 on:
   push:
-    branches: [main, spring-boot-4-migration]
+    branches: [main, migracion-uns]
   pull_request:
-    branches: [main, spring-boot-4-migration]
+    branches: [main, migracion-uns]
 
 permissions:
   contents: read
@@ -157,10 +156,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Node 22
+      - name: Set up Node 24
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
           cache: npm
           cache-dependency-path: Frontend/package-lock.json
 
@@ -268,10 +267,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Node 22
+      - name: Set up Node 24
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
           cache: npm
           cache-dependency-path: Frontend/package-lock.json
 
@@ -398,8 +397,8 @@ jobs:
         working-directory: Backend
         env:
           JWT_SECRET: ${{ secrets.JWT_SECRET_TEST }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          GEMINI_API_KEY: dast-placeholder
+          RESEND_API_KEY: dast-placeholder
           RESEND_FROM_EMAIL: dast@example.com
           SERVER_PORT: '8080'
         run: |
