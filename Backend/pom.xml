@@ -29,6 +29,8 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+        <!-- Corrección de CVE-2026-118028; alinear todos los componentes de Tomcat. -->
+        <tomcat.version>11.0.30</tomcat.version>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
