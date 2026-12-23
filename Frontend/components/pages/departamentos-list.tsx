@@ -299,7 +299,8 @@ export function DepartamentosList({ departamentos = [] }: DepartamentosListProps
 
             <div className="bg-destructive/10 border-2 border-destructive/20 rounded-lg p-4 my-4">
               <p className="text-sm text-foreground">
-                Esta acción no se puede deshacer. Se eliminarán todos los datos asociados al departamento.
+                Solo se puede eliminar un departamento sin áreas, materias, carreras ni usuarios vinculados.
+                Los vínculos de usuarios dados de baja también deben conservarse. Esta acción no se puede deshacer.
               </p>
             </div>
 

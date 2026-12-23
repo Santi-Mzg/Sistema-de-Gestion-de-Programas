@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,7 +15,7 @@ import { customInstance } from '@/app/api/custom-instance';
 import { getGetDepartamentoQueryKey, getGetAreaQueryKey, getGetMateriaQueryKey, getGetCarreraQueryKey } from '@/app/api/generated/client';
 import { UserSelectorDialog } from '@/components/modals/user-selector-dialog';
 
-const state = vi.hoisted(() => ({ rol: 'SYSTEM_ADMIN', toast: vi.fn(), error: undefined as unknown, pending: undefined as Promise<unknown> | undefined }));
+const state = vi.hoisted(() => ({ rol: 'SYSTEM_ADMIN', toast: vi.fn(), error: undefined as unknown, pending: undefined as Promise<unknown> | undefined, planes: [] as { id: number; anio: string; version: number }[] }));
 vi.mock('@/context/dept-context', () => ({ useDept: () => ({ activeDepartamento: { departamentoId: 3, departamentoNombre: 'Departamento' } }) }));
 vi.mock('@/context/role-context', () => ({ useRole: () => ({ activeRole: state.rol }) }));
 vi.mock('@/context/header-context', () => ({ useHeader: () => ({ setHeader: vi.fn() }) }));
@@ -29,16 +29,17 @@ const departamento = { id: 5, nombre: 'Departamento', email: 'contacto@example.t
 const area = { id: 5, nombre: 'Área 1', departamentoId: 3 };
 const materia = { id: 5, nombre: 'Materia 1', codigo: 'MAT-01', area: 'Área común', areaId: 9, departamento: 'Departamento' };
 const carrera = { id: 5, nombre: 'Carrera 1', duracion: '10', planes: [] };
-const mutations = () => request.mock.calls.filter(([c]) => ['POST', 'PUT', 'PATCH'].includes(c.method ?? ''));
+const mutations = () => request.mock.calls.filter(([c]) => ['POST', 'PUT', 'PATCH', 'DELETE'].includes(c.method ?? ''));
 beforeEach(() => {
   state.rol = 'SYSTEM_ADMIN'; state.error = undefined; state.pending = undefined;
+  state.planes = [];
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   HTMLElement.prototype.scrollIntoView = vi.fn();
   HTMLElement.prototype.hasPointerCapture = () => false;
   HTMLElement.prototype.setPointerCapture = vi.fn();
   HTMLElement.prototype.releasePointerCapture = vi.fn();
   request.mockImplementation(async config => {
-    if (['POST', 'PUT', 'PATCH'].includes(config.method ?? '')) {
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(config.method ?? '')) {
       if (state.error) throw state.error;
       if (state.pending) return await state.pending as never;
       return { id: 5, ...config.data } as never;
@@ -47,7 +48,7 @@ beforeEach(() => {
     if (config.url === '/api/departamentos/5') return departamento as never;
     if (config.url === '/api/areas/5') return area as never;
     if (config.url === '/api/materias/5') return materia as never;
-    if (config.url === '/api/carreras/5') return carrera as never;
+    if (config.url === '/api/carreras/5') return { ...carrera, planes: state.planes } as never;
     if (config.url?.endsWith('/areas')) return { content: [{ id: 2, nombre: 'Área común' }, { id: 9, nombre: 'Área común' }] } as never;
     return { content: [] } as never;
   });
@@ -108,6 +109,20 @@ describe.each([
 });
 
 describe('validaciones específicas y selección persistida', () => {
+  it('explica el bloqueo de un plan vinculado a programas y mantiene la confirmación', async () => {
+    state.planes = [{ id: 8, anio: '2020', version: 1 }];
+    state.error = { isAxiosError: true, response: { status: 400, data: { errors: { Error: 'No se puede eliminar el plan porque está vinculado a programas.' } } } };
+    const user = userEvent.setup(); mostrar(<CarreraPage />);
+    await user.click(await screen.findByRole('button', { name: 'Eliminar' }));
+    const dialogo = screen.getByRole('dialog');
+    expect(dialogo).toHaveTextContent('Solo se puede eliminar un plan sin bloques de programas ni decisiones de comisión asociadas');
+    expect(dialogo).not.toHaveTextContent('puede eliminar programas');
+    await user.click(within(dialogo).getByRole('button', { name: 'Eliminar plan' }));
+    await waitFor(() => expect(state.toast).toHaveBeenCalledWith(expect.objectContaining({ description: 'No se puede eliminar el plan porque está vinculado a programas.', variant: 'destructive' })));
+    expect(dialogo).toBeInTheDocument();
+    expect(within(dialogo).getByRole('button', { name: 'Eliminar plan' })).toBeEnabled();
+    expect(mutations()).toHaveLength(1);
+  });
   it.each(['', 'sin-arroba', 'ana@example'])('Departamento rechaza el email %j', async value => {
     mostrar(<DepartamentoPage />); await screen.findByRole('button', { name: /^Guardar/ });
     const campo = screen.getByLabelText('Email');

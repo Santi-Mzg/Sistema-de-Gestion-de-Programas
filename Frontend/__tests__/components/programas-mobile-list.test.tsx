@@ -93,7 +93,7 @@ describe('tarjetas móviles de programas', () => {
       const puede = rol === 'SECRETARIA' || rol === 'SYSTEM_ADMIN';
       expect(!!screen.queryByRole('button', { name: /Generar PDF de/ })).toBe(puede);
       await userEvent.click(screen.getByRole('button', { name: /Más acciones de/ }));
-      expect(!!screen.queryByRole('menuitem', { name: /Eliminar programa de/ })).toBe(puede);
+      expect(screen.queryByRole('menuitem', { name: /Eliminar programa de/ })).not.toBeInTheDocument();
       expect(request).not.toHaveBeenCalled();
     });
 
@@ -110,7 +110,7 @@ describe('tarjetas móviles de programas', () => {
   });
 
   it('confirmar la eliminación desde una tarjeta envía una sola petición', async () => {
-    const user = userEvent.setup(); render(vista(lista()));
+    const user = userEvent.setup(); render(vista(lista([{ ...programa, estado: 'PENDIENTE_DE_DOCENTE' }])));
     await user.click(screen.getByRole('button', { name: /Más acciones de/ }));
     await user.click(screen.getByRole('menuitem', { name: /Eliminar programa de/ }));
     const dialogo = screen.getByRole('dialog', { name: 'Confirmar eliminación' });

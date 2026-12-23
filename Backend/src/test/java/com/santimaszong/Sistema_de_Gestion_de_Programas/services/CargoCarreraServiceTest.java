@@ -19,7 +19,7 @@ class CargoCarreraServiceTest {
     final UserRepository users=mock(UserRepository.class);
     final EmailService email=mock(EmailService.class);
     final CarreraServiceImpl service=new CarreraServiceImpl(carreras,mock(CarreraPlanRepository.class),mock(DepartamentoService.class),
-            mock(UsuarioDepartamentoService.class),users,mock(CarreraMapper.class),mock(CarreraPlanMapper.class),email,mock(ContextoPrograma.class));
+            mock(UsuarioDepartamentoService.class),users,mock(CarreraMapper.class),mock(CarreraPlanMapper.class),email,mock(ContextoPrograma.class),mock(DecisionComisionRepository.class));
     CarreraEntity carrera;
     UsuarioDepartamentoEntity anterior,siguiente;
     @BeforeEach void preparar() {

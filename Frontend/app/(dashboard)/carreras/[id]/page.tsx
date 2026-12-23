@@ -608,7 +608,8 @@ export default function EditCarreraPage() {
           <div className="bg-destructive/10 border-2 border-destructive/20 rounded-lg p-4 my-4">
             <p className="text-sm text-foreground">
               <strong>Advertencia: </strong>
-              Esta acción puede eliminar programas que estén vinculados únicamente a este plan.
+              Solo se puede eliminar un plan sin bloques de programas ni decisiones de comisión asociadas.
+              Los bloques y la información histórica de los programas deben conservarse.
             </p>
           </div>
 

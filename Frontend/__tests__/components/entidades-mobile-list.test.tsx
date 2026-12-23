@@ -10,6 +10,7 @@ import { CarrerasList } from '@/components/pages/carreras-list';
 import { MateriasList } from '@/components/pages/materias-list';
 import { UsuariosList } from '@/components/pages/usuarios-list';
 import { customInstance } from '@/app/api/custom-instance';
+import { toast } from '@/hooks/use-toast';
 import { EntityListSkeleton } from '@/components/ui/loading-skeletons';
 import type { EntityKind } from '@/components/loading/list-skeletons';
 
@@ -63,6 +64,7 @@ function cambiarViewport(esMobile: boolean) { act(() => { mobile = esMobile; lis
 function filaActual() { return mobile ? screen.getByRole('article') : within(screen.getByRole('table')).getAllByRole('row')[1]; }
 
 beforeEach(() => {
+  vi.mocked(toast).mockClear();
   contexto.rol = 'SYSTEM_ADMIN'; contexto.push.mockClear(); cambiarPagina.mockClear();
   mobile = true; listeners.clear(); request.mockReset(); request.mockResolvedValue(undefined);
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -76,6 +78,17 @@ beforeEach(() => {
 afterEach(() => { cleanup(); client.clear(); vi.restoreAllMocks(); });
 
 describe.each(casos)('lista responsive de $entidad', caso => {
+  it('muestra el motivo del bloqueo por dependencias mediante un toast y conserva la entidad', async () => {
+    const motivo = `No se puede eliminar ${caso.nombre} porque tiene entidades relacionadas.`;
+    request.mockRejectedValueOnce({ isAxiosError: true, response: { status: 400, data: { errors: { Error: motivo } } } });
+    mostrar(caso.vista());
+    const user = userEvent.setup();
+    await user.click(within(filaActual()).getByRole('button', { name: /^Eliminar/ }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Eliminar/ }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: motivo, variant: 'destructive' })));
+    expect(filaActual()).toHaveTextContent(caso.entidad === 'usuarios' ? 'Pérez' : caso.nombre);
+    expect(request).toHaveBeenCalledTimes(1);
+  });
   it.each(['SYSTEM_ADMIN', 'DOCENTE'] as const)('su skeleton conserva columnas y detalles móviles para %s', rol => {
     contexto.rol = rol;
     const entity = ({ 'departamentos': 'departamentos', 'áreas': 'areas', 'carreras': 'carreras', 'materias': 'materias', 'usuarios': 'usuarios' } as Record<string, EntityKind>)[caso.entidad];
@@ -153,6 +166,25 @@ describe.each(casos)('lista responsive de $entidad', caso => {
     expect(screen.queryByRole('article')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: caso.crear })).toHaveAttribute('href', caso.urlCrear);
     expect(request).not.toHaveBeenCalled();
+  });
+});
+
+describe('avisos de baja de usuarios con responsabilidades', () => {
+  it.each([
+    'No se puede dar de baja al usuario porque coordina una o más áreas. Primero debe reasignar o desasignar esas coordinaciones.',
+    'No se puede dar de baja al usuario porque coordina una o más carreras. Primero debe reasignar la representación de esas carreras a otro usuario.',
+    'No se puede dar de baja al usuario porque actualmente ocupa el cargo de Secretaría Académica. Primero debe asignar otra persona a Secretaría Académica del departamento.',
+    'No se puede dar de baja al usuario porque actualmente ocupa el cargo de Dirección Administrativa. Primero debe asignar otra persona a Dirección Administrativa del departamento.',
+    'No se puede dar de baja al usuario porque es docente responsable de uno o más programas en proceso. Primero debe reasignar esos programas a otro docente o finalizar su tramitación.',
+  ])('muestra el motivo específico en el toast: %s', async motivo => {
+    request.mockRejectedValueOnce({ isAxiosError: true, response: { status: 400, data: { errors: { Error: motivo } } } });
+    mostrar(<UsuariosList usuarios={[usuario]} {...paginacion} />);
+    const user = userEvent.setup();
+    await user.click(within(filaActual()).getByRole('button', { name: /^Eliminar/ }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Eliminar usuario' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: '✗ No se puede dar de baja al usuario', description: motivo, variant: 'destructive' })));
+    expect(filaActual()).toHaveTextContent('Pérez');
+    expect(request).toHaveBeenCalledTimes(1);
   });
 });
 

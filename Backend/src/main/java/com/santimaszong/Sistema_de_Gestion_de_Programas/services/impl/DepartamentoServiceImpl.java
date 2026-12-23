@@ -202,7 +202,18 @@ public class DepartamentoServiceImpl implements DepartamentoService {
     @Override
     @Transactional
     public void deleteDepartamento(Long id) {
-        departamentoRepository.deleteById(id);
+        DepartamentoEntity departamento = departamentoRepository.findForUpdateById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Departamento no existente"));
+        List<String> dependencias = new java.util.ArrayList<>();
+        if (!departamento.getAreas().isEmpty()) dependencias.add("áreas");
+        if (!departamento.getMaterias().isEmpty()) dependencias.add("materias");
+        if (!departamento.getCarreras().isEmpty()) dependencias.add("carreras");
+        if (!departamento.getUsuarios().isEmpty()) dependencias.add("usuarios, incluidos los dados de baja");
+        if (!dependencias.isEmpty()) {
+            throw new IllegalStateException("No se puede eliminar el departamento porque tiene entidades relacionadas: "
+                    + String.join(", ", dependencias) + ". Primero debe resolver estas dependencias sin borrar información histórica.");
+        }
+        departamentoRepository.delete(departamento);
     }
 
 }

@@ -195,6 +195,16 @@ public class MateriaServiceImpl implements MateriaService {
     @Override
     @Transactional
     public void deleteMateria(Long id) {
-        materiaRepository.deleteById(id);
+        MateriaEntity materia = materiaRepository.findForUpdateById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Materia no existente"));
+        if (!materia.getProgramas().isEmpty()) {
+            throw new IllegalStateException("No se puede eliminar la materia porque tiene programas asociados. "
+                    + "Sus programas y su información histórica deben conservarse.");
+        }
+        if (!materia.getRequierenComoFuerte().isEmpty() || !materia.getRequierenComoDebil().isEmpty()) {
+            throw new IllegalStateException("No se puede eliminar la materia porque se utiliza como correlativa en otros programas. "
+                    + "Primero debe resolver esas referencias; las de programas aprobados deben conservarse.");
+        }
+        materiaRepository.delete(materia);
     }
 }
