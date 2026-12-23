@@ -22,7 +22,7 @@ import { toast } from '@/hooks/use-toast';
 let client: QueryClient;
 const request = vi.mocked(customInstance);
 const cambiarPagina = vi.fn();
-const programa = { id: 12, anio: 2026, materia: { id: 8, nombre: 'Álgebra', codigo: 'ALG' }, estado: 'APROBADO' as const };
+const programa = { id: 12, anio: 2026, materia: { id: 8, nombre: 'Álgebra', codigo: 'ALG' }, estado: 'PENDIENTE_DE_DOCENTE' as const };
 
 function lista(page = 0) {
   return <QueryClientProvider client={client}>
@@ -46,12 +46,24 @@ async function abrirConfirmacion() {
 }
 
 describe('eliminación desde la lista de programas', () => {
-  it.each(['SECRETARIA', 'SYSTEM_ADMIN'])('ofrece la acción para el rol activo %s, incluso en aprobados', async rol => {
+  it.each(['SECRETARIA', 'SYSTEM_ADMIN'])('ofrece la acción para el rol activo %s en un programa no aprobado', async rol => {
     contexto.rol = rol; render(lista());
     expect(screen.queryByRole('button', { name: /Eliminar programa/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Más acciones de Álgebra (2026)' }));
     expect(screen.getByRole('menuitem', { name: 'Eliminar programa de Álgebra (2026)' })).not.toHaveAttribute('data-disabled');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it.each(['SECRETARIA', 'SYSTEM_ADMIN'])('conserva los aprobados y oculta la eliminación para %s', async rol => {
+    contexto.rol = rol;
+    render(<QueryClientProvider client={client}>
+      <ProgramasList programas={[{ ...programa, estado: 'APROBADO' }]} page={0} pageSize={10} totalPages={1} totalElements={1}
+        esVistaVersiones={false} onPageChange={cambiarPagina} />
+    </QueryClientProvider>);
+    await userEvent.click(screen.getByRole('button', { name: 'Más acciones de Álgebra (2026)' }));
+    expect(screen.queryByRole('menuitem', { name: /Eliminar programa/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Generar PDF/ })).toBeInTheDocument();
     expect(request).not.toHaveBeenCalled();
   });
 

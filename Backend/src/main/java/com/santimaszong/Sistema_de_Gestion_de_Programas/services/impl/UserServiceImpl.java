@@ -4,6 +4,7 @@ import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.entities.*;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.enums.Rol;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.enums.TokenType;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.repositories.PasswordTokenRepository;
+import com.santimaszong.Sistema_de_Gestion_de_Programas.repositories.AreaRepository;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.services.ProgramaService;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.services.UsuarioDepartamentoService;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.services.auth.AuthService;
@@ -45,6 +46,7 @@ public class UserServiceImpl implements UserService {
     private final ProgramaService programaService;
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
+    private final AreaRepository areas;
 
 
     public UserServiceImpl(UserRepository userRepository,
@@ -54,7 +56,8 @@ public class UserServiceImpl implements UserService {
                            EmailService emailService,
                            ProgramaService programaService,
                            UserMapper userMapper,
-                           PasswordEncoder passwordEncoder) {
+                           PasswordEncoder passwordEncoder,
+                           AreaRepository areas) {
 
         this.userRepository = userRepository;
         this.tokenRepository = tokenRepository;
@@ -64,6 +67,7 @@ public class UserServiceImpl implements UserService {
         this.programaService = programaService;
         this.userMapper = userMapper;
         this.passwordEncoder = passwordEncoder;
+        this.areas = areas;
     }
 
 
@@ -367,21 +371,28 @@ public class UserServiceImpl implements UserService {
     private void validarQuePuedeDarseDeBaja(
             UsuarioDepartamentoEntity ude
     ) {
+        if (areas.countByCoordinadorId(ude.getId()) > 0) {
+            throw new IllegalStateException("No se puede dar de baja al usuario porque coordina una o más áreas. "
+                    + "Primero debe reasignar o desasignar esas coordinaciones.");
+        }
         if (!ude.getCarrerasComoComision().isEmpty()) {
             throw new IllegalStateException(
-                    "No se puede dar de baja al usuario porque coordina una o más carreras"
+                    "No se puede dar de baja al usuario porque coordina una o más carreras. "
+                            + "Primero debe reasignar la representación de esas carreras a otro usuario."
             );
         }
 
         if (ude.getRoles().contains(Rol.SECRETARIA)) {
             throw new IllegalStateException(
-                    "No se puede dar de baja al usuario porque actualmente ocupa el cargo de Secretaría Académica"
+                    "No se puede dar de baja al usuario porque actualmente ocupa el cargo de Secretaría Académica. "
+                            + "Primero debe asignar otra persona a Secretaría Académica del departamento."
             );
         }
 
         if (ude.getRoles().contains(Rol.DIRECCION_ADMINISTRATIVA)) {
             throw new IllegalStateException(
-                    "No se puede dar de baja al usuario porque actualmente ocupa el cargo de Dirección Administrativa"
+                    "No se puede dar de baja al usuario porque actualmente ocupa el cargo de Dirección Administrativa. "
+                            + "Primero debe asignar otra persona a Dirección Administrativa del departamento."
             );
         }
 
@@ -393,7 +404,8 @@ public class UserServiceImpl implements UserService {
 
         if (programaService.tieneProgramasActivosComoDocente(ude)) {
             throw new IllegalStateException(
-                    "No se puede dar de baja al usuario porque posee programas activos como docente responsable"
+                    "No se puede dar de baja al usuario porque es docente responsable de uno o más programas en proceso. "
+                            + "Primero debe reasignar esos programas a otro docente o finalizar su tramitación."
             );
         }
     }

@@ -124,6 +124,10 @@ interface CambioCarrera {
 }
 
 export function invalidarCambioCarrera(client: QueryClient, { departamentoId, carreraId, eliminado }: CambioCarrera) {
+  if (eliminado && departamentoId !== undefined) {
+    if (carreraId !== undefined) client.removeQueries({ queryKey: getGetCarreraQueryKey(carreraId) });
+    return invalidarAsignacionesDepartamento(client, departamentoId);
+  }
   return invalidarListadoYDetalle(client, getListCarrerasDepartamentoQueryKey(departamentoId),
     carreraId === undefined ? undefined : getGetCarreraQueryKey(carreraId), eliminado);
 }
@@ -161,6 +165,10 @@ interface CambioUsuario {
 }
 
 export function invalidarCambioUsuario(client: QueryClient, { departamentoId, usuarioId, eliminado }: CambioUsuario) {
+  if (eliminado && departamentoId !== undefined) {
+    if (usuarioId !== undefined) client.removeQueries({ queryKey: getGetUserByIdQueryKey(usuarioId) });
+    return invalidarAsignacionesDepartamento(client, departamentoId);
+  }
   return invalidarListadoYDetalle(client, getListUsersDepartamentoQueryKey(departamentoId),
     usuarioId === undefined ? undefined : getGetUserByIdQueryKey(usuarioId), eliminado);
 }

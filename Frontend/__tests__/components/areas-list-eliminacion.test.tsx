@@ -54,9 +54,10 @@ describe('eliminación de áreas', () => {
     expect(request).not.toHaveBeenCalled();
   });
 
-  it('espera la respuesta y bloquea confirmaciones, cancelación y cierres mientras elimina', async () => {
+  it.each(['éxito', 'error'] as const)('espera la respuesta, bloquea cierres y libera la carga tras %s', async resultado => {
     let resolver!: () => void;
-    request.mockImplementation(() => new Promise<void>(resolve => { resolver = resolve; }));
+    let rechazar!: (error: unknown) => void;
+    request.mockImplementation(() => new Promise<void>((resolve, reject) => { resolver = resolve; rechazar = reject; }));
     const { user, dialogo } = await abrirConfirmacion();
     await user.click(within(dialogo).getByRole('button', { name: 'Eliminar área' }));
     expect(dialogo).toBeInTheDocument();
@@ -67,8 +68,18 @@ describe('eliminación de áreas', () => {
     expect(dialogo).toBeInTheDocument();
     expect(request).toHaveBeenCalledTimes(1);
     expect(toast).not.toHaveBeenCalled();
-    await act(async () => resolver());
+    await act(async () => {
+      if (resultado === 'éxito') resolver();
+      else rechazar({ isAxiosError: true, response: { status: 400, data: { errors: { Error: mensajeMaterias } } } });
+    });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: resultado === 'éxito' ? 'success' : 'destructive' }));
+    await user.click(screen.getByRole('button', { name: 'Eliminar' }));
+    const nuevaConfirmacion = screen.getByRole('dialog');
+    expect(within(nuevaConfirmacion).getByRole('button', { name: 'Eliminar área' })).toBeEnabled();
+    expect(within(nuevaConfirmacion).getByRole('button', { name: 'Cancelar' })).toBeEnabled();
+    expect(within(nuevaConfirmacion).queryByRole('button', { name: 'Eliminando...' })).not.toBeInTheDocument();
+    expect(request).toHaveBeenCalledTimes(1);
   });
 
   it('muestra el motivo del bloqueo, conserva el área y permite reintentar', async () => {
@@ -78,13 +89,16 @@ describe('eliminación de áreas', () => {
     const { user, dialogo } = await abrirConfirmacion();
     await user.click(within(dialogo).getByRole('button', { name: 'Eliminar área' }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: mensajeMaterias, variant: 'destructive' })));
-    expect(dialogo).toHaveTextContent(area.nombre);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(client.getQueryData(key)).toEqual(area);
-    expect(within(dialogo).queryByRole('alert')).not.toBeInTheDocument();
-    expect(within(dialogo).getByRole('button', { name: 'Eliminar área' })).toBeEnabled();
-    expect(within(dialogo).getByRole('button', { name: 'Cancelar' })).toBeEnabled();
-    expect(within(dialogo).queryByRole('button', { name: 'Eliminando...' })).not.toBeInTheDocument();
-    await user.click(within(dialogo).getByRole('button', { name: 'Eliminar área' }));
+    await user.click(screen.getByRole('button', { name: 'Eliminar' }));
+    const reintento = screen.getByRole('dialog');
+    expect(reintento).toHaveTextContent(area.nombre);
+    expect(within(reintento).queryByRole('alert')).not.toBeInTheDocument();
+    expect(within(reintento).getByRole('button', { name: 'Eliminar área' })).toBeEnabled();
+    expect(within(reintento).getByRole('button', { name: 'Cancelar' })).toBeEnabled();
+    expect(within(reintento).queryByRole('button', { name: 'Eliminando...' })).not.toBeInTheDocument();
+    await user.click(within(reintento).getByRole('button', { name: 'Eliminar área' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(request).toHaveBeenCalledTimes(2);
     expect(request).toHaveBeenLastCalledWith(expect.objectContaining({ url: '/api/areas/10', method: 'DELETE' }));
@@ -96,11 +110,14 @@ describe('eliminación de áreas', () => {
     const { user, dialogo } = await abrirConfirmacion();
     await user.click(within(dialogo).getByRole('button', { name: 'Eliminar área' }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: 'No se pudo eliminar el área. Intente nuevamente.', variant: 'destructive' })));
-    expect(within(dialogo).getByRole('button', { name: 'Cancelar' })).toBeEnabled();
-    await user.click(within(dialogo).getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await user.click(screen.getByRole('button', { name: 'Eliminar' }));
-    expect(screen.getByRole('dialog')).toHaveTextContent(area.nombre);
+    const nuevaConfirmacion = screen.getByRole('dialog');
+    expect(nuevaConfirmacion).toHaveTextContent(area.nombre);
+    expect(within(nuevaConfirmacion).getByRole('button', { name: 'Cancelar' })).toBeEnabled();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await user.click(within(nuevaConfirmacion).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(request).toHaveBeenCalledTimes(1);
   });
 

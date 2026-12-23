@@ -392,7 +392,13 @@ public class ProgramaServiceImpl implements ProgramaService {
     @Override
     @Transactional
     public void delete(Long id) {
-        programaRepository.deleteById(id);
+        ProgramaEntity programa = programaRepository.findForUpdateById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Programa no existente"));
+        if (programa.getEstadoActual() == EstadoPrograma.APROBADO
+                || programa.getHistorialEstados().stream().anyMatch(h -> h.getEstado() == EstadoPrograma.APROBADO)) {
+            throw new IllegalStateException("No se puede eliminar un programa aprobado. Su contenido y su historial deben conservarse.");
+        }
+        programaRepository.delete(programa);
     }
 
 

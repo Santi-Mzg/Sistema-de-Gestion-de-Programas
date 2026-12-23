@@ -30,7 +30,7 @@ class UserUpdateServiceTest {
     private final EmailService email = mock(EmailService.class);
     private final UserMapper mapper = mock(UserMapper.class);
     private final UserServiceImpl service = new UserServiceImpl(users, mock(PasswordTokenRepository.class),
-            mock(AuthService.class), departments, email, mock(ProgramaService.class), mapper, encoder);
+            mock(AuthService.class), departments, email, mock(ProgramaService.class), mapper, encoder, mock(com.santimaszong.Sistema_de_Gestion_de_Programas.repositories.AreaRepository.class));
     private UserEntity user;
     private UsuarioDepartamentoEntity selectedDepartment;
     private UsuarioDepartamentoEntity otherDepartment;

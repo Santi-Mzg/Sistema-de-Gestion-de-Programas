@@ -39,7 +39,7 @@ class UserValidationTest {
     private final AuthService auth = mock(AuthService.class);
     private final UserMapper mapper = mock(UserMapper.class);
     private final UserServiceImpl service = new UserServiceImpl(users, tokens, auth, departments, email,
-            mock(ProgramaService.class), mapper, encoder);
+            mock(ProgramaService.class), mapper, encoder, mock(com.santimaszong.Sistema_de_Gestion_de_Programas.repositories.AreaRepository.class));
 
     private UserCreateDTO validRequest() {
         UserCreateDTO request = new UserCreateDTO();
