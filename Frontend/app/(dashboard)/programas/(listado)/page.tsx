@@ -4,8 +4,8 @@ import { ProgramListSkeleton } from "@/components/ui/loading-skeletons";
 import { RefreshIndicator } from "@/components/ui/loading-spinner";
 
 import { ProgramasList } from "@/components/pages/programas-list";
-import { EstadoPrograma, Rol } from "../../api/generated/model";
-import { getGetAniosProgramasQueryKey, getListProgramasCoordinacionQueryKey, getListProgramasQueryKey, useGetAniosProgramas, useListProgramas, useListProgramasCoordinacion } from "../../api/generated/client";
+import { EstadoPrograma, Rol } from "@/app/api/generated/model";
+import { getGetAniosProgramasQueryKey, getListProgramasCoordinacionQueryKey, getListProgramasQueryKey, useGetAniosProgramas, useListProgramas, useListProgramasCoordinacion } from "@/app/api/generated/client";
 import { useDept } from "@/context/dept-context";
 import { useRole } from "@/context/role-context";
 import { ProgramasListCoordinador } from "@/components/pages/programas-list-coordinador";
