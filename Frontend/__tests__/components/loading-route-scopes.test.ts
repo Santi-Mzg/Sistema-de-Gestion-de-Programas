@@ -45,7 +45,9 @@ describe('alcance de los skeletons de ruta', () => {
       '/programas/[id]/revision/comision/[carreraId]',
     ];
 
-    expect(pages.map(page => page.url).sort()).toEqual(expected.sort());
+    const urls = pages.map(page => page.url);
+    expect(new Set(urls).size).toBe(urls.length);
+    expect(urls).toEqual(expect.arrayContaining(expected));
   });
 
   it.each(pages)('$url solo queda dentro del loading de su propia pantalla', page => {

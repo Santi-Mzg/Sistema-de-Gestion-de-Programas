@@ -44,7 +44,7 @@ class AuthControllerTest extends IsolatedApplicationTest {
 
     @MockitoBean private PdfGeneratorService pdfGeneratorService;
 
-    private static final String TEST_LEGAJO   = "auth-test-user";
+    private static final String TEST_LEGAJO   = "900001";
     private static final String TEST_PASSWORD = "testpass123";
 
     private UserEntity testUser;
