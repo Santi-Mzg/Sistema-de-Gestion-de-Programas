@@ -64,6 +64,7 @@ public class DatabaseSeeder implements CommandLineRunner {
         admin.setApellido("");
         admin.setLegajo("00000");
         admin.setPassword(passwordEncoder.encode("admin"));
+        admin.setEnabled(true);
         admin.setAdmin(true);
         admin.setEnabled(true);
 
