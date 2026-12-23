@@ -245,6 +245,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<HttpErrorResponse> handleGeneralException(Exception ex, HttpServletRequest request) {
 
+        log.error("Error interno en {} {}: {}",
+                request.getMethod(),
+                request.getRequestURI(),
+                ex.getClass().getName());
+
         Map<String, String> errors = new HashMap<>();
         List<String> generalErrors = new ArrayList<>();
 
