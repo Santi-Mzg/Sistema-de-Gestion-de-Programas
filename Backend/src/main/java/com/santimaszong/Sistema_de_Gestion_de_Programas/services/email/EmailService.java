@@ -7,6 +7,7 @@ import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.entities.Programa
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.entities.UserEntity;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.entities.UsuarioDepartamentoEntity;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.enums.Rol;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.HtmlUtils;
@@ -14,7 +15,12 @@ import org.springframework.web.util.HtmlUtils;
 @Service
 public class EmailService {
 
+    private static final String DEFAULT_FRONTEND_URL = "https://sistema-de-gestion-de-programas-fro.vercel.app";
+
     private final EmailSender emailSender;
+
+    @Value("${app.frontend-url:" + DEFAULT_FRONTEND_URL + "}")
+    private String frontendUrl = DEFAULT_FRONTEND_URL;
 
     public EmailService(EmailSender emailSender) {
         this.emailSender = emailSender;
@@ -95,7 +101,7 @@ public class EmailService {
                 + textoHtml(destinatario.getApellido()) + "</strong>,</p>"
                 + contenido
                 + "<div style='margin-top: 25px;'>"
-                + "<a href='https://sistema-de-gestion-de-programas-fro.vercel.app/login' "
+                + "<a href='" + enlaceFrontend("/login") + "' "
                 + "style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>"
                 + "Acceder al Sistema</a></div>"
                 + "<hr style='border: 0; border-top: 1px solid #eee; margin-top: 25px;' />"
@@ -104,6 +110,10 @@ public class EmailService {
 
     private String textoHtml(String valor) {
         return HtmlUtils.htmlEscape(valor == null ? "" : valor);
+    }
+
+    private String enlaceFrontend(String ruta) {
+        return textoHtml(frontendUrl.replaceAll("/+$", "") + ruta);
     }
 
     // EMAILS SERVICES
@@ -122,7 +132,7 @@ public class EmailService {
                             "</div>"
         );
 
-        String htmlBody = htmlTemplate.replace("{{link}}", "https://sistema-de-gestion-de-programas-fro.vercel.app/set-password?token="+rawToken);
+        String htmlBody = htmlTemplate.replace("{{link}}", enlaceFrontend("/set-password?token=" + rawToken));
 
         emailSender.sendHtmlEmail(destinatario, "Bienvenido a Sílabus-UNS", htmlBody);
     }
@@ -139,12 +149,13 @@ public class EmailService {
                             "    <p style='margin: 0;'><strong>Departamento:</strong> %s</p>" +
                             "  </div>" +
                             "  <div style='margin-top: 25px;'>" +
-                            "    <a href='https://sistema-de-gestion-de-programas-fro.vercel.app/login' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
+                            "    <a href='%s' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
                             "  </div>" +
                             "  <hr style='border: 0; border-top: 1px solid #eee;' />" +
                             "  <p style='font-size: 12px; color: #777;'>Mensaje generado automáticamente por el Sistema de Gestión de Programas UNS.</p>" +
                             "</div>",
-                departamentoName
+                departamentoName,
+                enlaceFrontend("/login")
         );
         emailSender.sendHtmlEmail(destinatario, "Nuevo acceso a departamento", htmlBody);
     }
@@ -163,13 +174,13 @@ public class EmailService {
                         "  <hr style='border: 0; border-top: 1px solid #eee; margin-top: 30px;' />" +
                         "  <p style='font-size: 12px; color: #777;'>Si no solicitaste este cambio, te recomendamos cambiar tu contraseña manualmente en el sistema.</p>" +
                         "  <div style='margin-top: 25px;'>" +
-                        "    <a href='https://sistema-de-gestion-de-programas-fro.vercel.app/login' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
+                        "    <a href='" + enlaceFrontend("/login") + "' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
                         "  </div>" +
                         "  <hr style='border: 0; border-top: 1px solid #eee;' />" +
                         "  <p style='font-size: 12px; color: #777;'>Mensaje generado automáticamente por el Sistema de Gestión de Programas UNS.</p>" +
                         "</div>";
 
-        String htmlBody = htmlTemplate.replace("{{link}}", "https://sistema-de-gestion-de-programas-fro.vercel.app/set-password?token="+rawToken);
+        String htmlBody = htmlTemplate.replace("{{link}}", enlaceFrontend("/set-password?token=" + rawToken));
 
         emailSender.sendHtmlEmail(destinatario, "Cambio de contraseña - Sílabus UNS", htmlBody);
     }
@@ -192,12 +203,13 @@ public class EmailService {
                         "  <p>Ya puede ingresar al sistema para revisar los contenidos y cargar la información correspondiente.</p>" +
                         "  <br />" +
                         "  <div style='margin-top: 25px;'>" +
-                        "    <a href='https://sistema-de-gestion-de-programas-fro.vercel.app/login' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
+                        "    <a href='%s' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
                         "  </div>" +
                         "  <hr style='border: 0; border-top: 1px solid #eee;' />" +
                         "  <p style='font-size: 12px; color: #777;'>Mensaje generado automáticamente por el Sistema de Gestión de Programas UNS.</p>" +
                         "</div>",
-                docente.getNombre(), docente.getApellido(), materia.getNombre(), materia.getCodigo()
+                docente.getNombre(), docente.getApellido(), materia.getNombre(), materia.getCodigo(),
+                enlaceFrontend("/login")
         );
 
         emailSender.sendHtmlEmail(
@@ -224,7 +236,7 @@ public class EmailService {
                         "  </div>" +
                         "  <p>El programa se encuentra disponible en su bandeja de entrada para la revisión y posterior emisión de la decisión curricular.</p>" +
                         "  <div style='margin-top: 25px;'>" +
-                        "    <a href='https://sistema-de-gestion-de-programas-fro.vercel.app/login' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
+                        "    <a href='%s' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
                         "  </div>" +
                         "  <br />" +
                         "  <hr style='border: 0; border-top: 1px solid #eee;' />" +
@@ -233,7 +245,8 @@ public class EmailService {
                 carrera.getNombre(),
                 programa.getMateria().getNombre(),
                 programa.getMateria().getCodigo(),
-                programa.getAnio()
+                programa.getAnio(),
+                enlaceFrontend("/login")
         );
 
         emailSender.sendHtmlEmail(destinatario, "Programa pendiente de revisión", htmlBody);
@@ -257,7 +270,7 @@ public class EmailService {
                         "  </div>" +
                         "  <p>El programa se encuentra ahora en estado <strong>PENDIENTE REVISIÓN ACADÉMICA</strong>. Se requiere su intervención para la aprobación final o solicitud de correcciones.</p>" +
                         "  <div style='margin-top: 25px;'>" +
-                        "    <a href='https://sistema-de-gestion-de-programas-fro.vercel.app/login' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
+                        "    <a href='%s' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
                         "  </div>" +
                         "  <br /><br />" +
                         "  <hr style='border: 0; border-top: 1px solid #eee;' />" +
@@ -266,7 +279,8 @@ public class EmailService {
                 materia.getNombre(),
                 materia.getNombre(),
                 materia.getCodigo(),
-                materia.getDepartamento()
+                materia.getDepartamento(),
+                enlaceFrontend("/login")
 
         );
 
@@ -296,7 +310,7 @@ public class EmailService {
                         "  </div>" +
                         "  <p>Por favor, ingrese al sistema para realizar los ajustes solicitados y reenviar el programa para su revisión.</p>" +
                         "  <div style='margin-top: 25px;'>" +
-                        "    <a href='https://sistema-de-gestion-de-programas-fro.vercel.app/login' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
+                        "    <a href='%s' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
                         "  </div>" +
                         "  <br />" +
                         "  <hr style='border: 0; border-top: 1px solid #eee;' />" +
@@ -307,7 +321,8 @@ public class EmailService {
                 rolEmisor.getDisplayName(),
                 materia.getNombre(),
                 materia.getCodigo(),
-                justificacion
+                justificacion,
+                enlaceFrontend("/login")
         );
         emailSender.sendHtmlEmail(destinatarioEmail, "Correcciones requeridas", htmlBody);
     }
@@ -335,7 +350,7 @@ public class EmailService {
                         "  </div>" +
                         "  <p>Por favor, ingrese al sistema para realizar los ajustes solicitados y reenviar el programa para su revisión.</p>" +
                         "  <div style='margin-top: 25px;'>" +
-                        "    <a href='https://sistema-de-gestion-de-programas-fro.vercel.app/login' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
+                        "    <a href='%s' style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Acceder al Sistema</a>" +
                         "  </div>" +
                         "  <br />" +
                         "  <hr style='border: 0; border-top: 1px solid #eee;' />" +
@@ -346,7 +361,8 @@ public class EmailService {
                 carreraComision.getNombre(),
                 materia.getNombre(),
                 materia.getCodigo(),
-                justificacion
+                justificacion,
+                enlaceFrontend("/login")
         );
         emailSender.sendHtmlEmail(destinatarioEmail, "Correcciones requeridas", htmlBody);
     }
@@ -384,7 +400,7 @@ public class EmailService {
                         "  <p>El programa deberá ser corregido y posteriormente volverá a ingresar al circuito de revisión.</p>" +
 
                         "  <div style='margin-top: 25px;'>" +
-                        "    <a href='https://sistema-de-gestion-de-programas-fro.vercel.app/login' " +
+                        "    <a href='%s' " +
                         "       style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>" +
                         "       Acceder al Sistema" +
                         "    </a>" +
@@ -401,7 +417,8 @@ public class EmailService {
                 materia.getCodigo(),
                 emisor.getNombre(),
                 destinoRechazo.getDisplayName(),
-                justificacion
+                justificacion,
+                enlaceFrontend("/login")
         );
 
         emailSender.sendHtmlEmail(
@@ -428,7 +445,7 @@ public class EmailService {
                         "  </div>" +
                         "  <p>A partir de este momento podrá acceder desde el sistema a las funciones correspondientes a este cargo.</p>" +
                         "  <div style='margin-top: 25px;'>" +
-                        "    <a href='https://sistema-de-gestion-de-programas-fro.vercel.app/login' " +
+                        "    <a href='%s' " +
                         "       style='background-color: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>" +
                         "       Acceder al Sistema" +
                         "    </a>" +
@@ -440,7 +457,8 @@ public class EmailService {
                 destinatario.getNombre(),
                 cargo,
                 tipoAmbito,
-                nombreAmbito
+                nombreAmbito,
+                enlaceFrontend("/login")
         );
 
         emailSender.sendHtmlEmail(

@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.context.annotation.Profile;
 
 @Service
-@Profile("!dev-local")
+@Profile("!dev-local & !dast")
 public class ResendEmailSender implements EmailSender {
 
     private final Resend resend;

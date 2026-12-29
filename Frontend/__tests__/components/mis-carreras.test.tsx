@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CarreraResponseDTO } from '@/app/api/generated/model';
-import Carreras from '@/app/(dashboard)/carreras/page';
+import Carreras from '@/app/(dashboard)/carreras/(listado)/page';
 import { customInstance } from '@/app/api/custom-instance';
 
 const estado = vi.hoisted(() => ({ rol: 'COORDINACION_COMISION_CURRICULAR', listarDepartamento: vi.fn(), sinAsignaciones: false }));

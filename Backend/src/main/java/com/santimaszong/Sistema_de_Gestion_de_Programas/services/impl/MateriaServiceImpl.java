@@ -32,6 +32,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class MateriaServiceImpl implements MateriaService {
+    @Override
+    public Long getAreaDepartamentoId(Long areaId) { return areaService.getEntityById(areaId).getDepartamento().getId(); }
 
     private final MateriaRepository materiaRepository;
     private final CarreraService carreraService;
@@ -59,6 +61,7 @@ public class MateriaServiceImpl implements MateriaService {
     @Override
     @Transactional
     public MateriaResponseDTO createMateria(MateriaCreateDTO materiaDTO){
+        com.santimaszong.Sistema_de_Gestion_de_Programas.util.ValidacionEntidades.materia(materiaDTO, true);
         MateriaEntity materiaEntity = materiaMapper.toEntity(materiaDTO);
 
         AreaEntity area = areaService.getEntityById(materiaDTO.getAreaId());
@@ -149,6 +152,7 @@ public class MateriaServiceImpl implements MateriaService {
     @Override
     @Transactional
     public MateriaResponseDTO updateMateria(Long id, MateriaCreateDTO datos, String legajo, Long deptId, Rol rol) {
+        com.santimaszong.Sistema_de_Gestion_de_Programas.util.ValidacionEntidades.materia(datos, false);
         UsuarioDepartamentoEntity actor = contexto.exigir(legajo, deptId, rol);
         if (rol != Rol.ADMINISTRACION && rol != Rol.SECRETARIA
                 && rol != Rol.DIRECCION_ADMINISTRATIVA && rol != Rol.SYSTEM_ADMIN) {
@@ -191,6 +195,16 @@ public class MateriaServiceImpl implements MateriaService {
     @Override
     @Transactional
     public void deleteMateria(Long id) {
-        materiaRepository.deleteById(id);
+        MateriaEntity materia = materiaRepository.findForUpdateById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Materia no existente"));
+        if (!materia.getProgramas().isEmpty()) {
+            throw new IllegalStateException("No se puede eliminar la materia porque tiene programas asociados. "
+                    + "Sus programas y su información histórica deben conservarse.");
+        }
+        if (!materia.getRequierenComoFuerte().isEmpty() || !materia.getRequierenComoDebil().isEmpty()) {
+            throw new IllegalStateException("No se puede eliminar la materia porque se utiliza como correlativa en otros programas. "
+                    + "Primero debe resolver esas referencias; las de programas aprobados deben conservarse.");
+        }
+        materiaRepository.delete(materia);
     }
 }

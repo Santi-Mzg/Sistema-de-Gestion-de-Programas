@@ -8,7 +8,7 @@ import { invalidarCambioUsuario } from "@/lib/invalidacion-consultas";
 import { Label } from "@/components/ui/label"
 import { UserCreateDTO, Rol } from "@/app/api/generated/model"
 import { useCreateUser } from "@/app/api/generated/client"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useDept } from "@/context/dept-context"
 import { toast } from "@/hooks/use-toast"
@@ -17,9 +17,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react"
 import { useHeader } from "@/context/header-context"
 import { Users } from "lucide-react"
-import axios from "axios"
 import { CreateUserFormData, createUserSchema } from "@/lib/schemas/user"
 import { Input } from "../ui/input"
+import { getFormFieldErrors, formErrorMessage } from "@/lib/form-errors"
 
 const ROLES_PERMITIDOS = [
   Rol.ADMINISTRACION,
@@ -39,7 +39,7 @@ const AVAILABLE_ROLES = ROLES_PERMITIDOS.map((value) => {
 export function UsuarioForm() {
   const router = useRouter();
   const { activeDepartamento } = useDept()
-  const queryClient = useQueryClient(); 
+  const queryClient = useQueryClient();
 
   const { setHeader } = useHeader()
 
@@ -51,48 +51,46 @@ export function UsuarioForm() {
     })
   }, [])
 
-  const { 
-    register, 
-    handleSubmit, 
-    formState: { errors }, 
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
     reset,
-    watch,
-    setValue
+    control,
+    setValue,
+    setError,
   } = useForm<CreateUserFormData>({
     resolver: zodResolver(createUserSchema),
-    defaultValues: { roles: [] }
+    mode: "onTouched",
+    defaultValues: { nombre: "", apellido: "", legajo: "", email: "", roles: [] }
   })
 
   const { mutate, isPending } = useCreateUser({
     mutation: {
-      onSuccess: () => { 
+      onSuccess: () => {
         toast({
           title: "✓ Éxito",
           description: "Información cargada exitosamente",
           variant: "success",
-        })    
+        })
 
         reset()
 
         void invalidarCambioUsuario(queryClient, { departamentoId: activeDepartamento?.departamentoId });
 
-        router.push('/usuarios'); 
+        router.push('/usuarios');
       },
         onError: (error: unknown) => {
-          let errorMessage = "Ocurrió un error inesperado";
-          if (axios.isAxiosError(error)) {
-            const backendError = error.response?.data;
-            
-            errorMessage = backendError?.errors?.Error || 
-                          backendError?.message || 
-                          "Ocurrió un error inesperado";
-          } else if (error instanceof Error) {
-            errorMessage = error.message;
+          const fieldErrors = getFormFieldErrors(error, Object.keys(createUserSchema.shape));
+          if (Object.keys(fieldErrors).length) {
+            for (const field of Object.keys(fieldErrors) as (keyof CreateUserFormData)[]) {
+              if (fieldErrors[field]) setError(field, { type: "server", message: fieldErrors[field] });
+            }
+            return;
           }
-
           toast({
             title: "✗ Error",
-            description: errorMessage,
+            description: formErrorMessage(error, "Ocurrió un error inesperado", "summary"),
             variant: "destructive",
           })
         },
@@ -100,6 +98,7 @@ export function UsuarioForm() {
   });
 
   const onSubmit = (formData: CreateUserFormData) => {
+    if (isPending) return
       const requestData: UserCreateDTO = {
         nombre: formData.nombre,
         apellido: formData.apellido,
@@ -108,13 +107,15 @@ export function UsuarioForm() {
         roles: formData.roles as Rol[],
       }
 
-    mutate({ 
+    mutate({
       deptId: activeDepartamento!.departamentoId!,
-      data: requestData  
+      data: requestData
     });
   };
 
-  const selectedRoles = watch("roles");
+  const values = useWatch({ control });
+  const selectedRoles = values.roles ?? [];
+  const datosValidos = createUserSchema.safeParse(values).success;
 
   if (!activeDepartamento || !activeDepartamento.departamentoId) {
     return(
@@ -124,7 +125,8 @@ export function UsuarioForm() {
 
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
+      <fieldset disabled={isPending} className="min-w-0 space-y-6">
       {/* INPUT ESTÁNDAR */}
       <div className="border-l-4 border-primary px-6 py-4 bg-primary/5 rounded-r-lg space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 [&>*]:min-w-0">
@@ -132,39 +134,43 @@ export function UsuarioForm() {
             <Label htmlFor="apellido" className="text-sm font-semibold">Apellido *</Label>
             <Input
               id="apellido"
+              required
+              aria-invalid={!!errors.apellido}
+              aria-describedby={errors.apellido ? "apellido-error" : undefined}
               {...register("apellido")}
               className={`border-2 focus:border-primary ${errors.apellido ? "border-red-500" : "border-border"}`}
             />
-            {errors.apellido && <span className="text-red-500 text-sm">{errors.apellido.message}</span>}
+            {errors.apellido && <span id="apellido-error" role="alert" className="text-red-500 text-sm">{errors.apellido.message}</span>}
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="nombre" className="text-sm font-semibold">Nombre *</Label>
             <Input
               id="nombre"
+              required
+              aria-invalid={!!errors.nombre}
+              aria-describedby={errors.nombre ? "nombre-error" : undefined}
               {...register("nombre")}
               className={`border-2 focus:border-primary ${errors.nombre ? "border-red-500" : "border-border"}`}
             />
-            {errors.nombre && <span className="text-red-500 text-sm">{errors.nombre.message}</span>}
+            {errors.nombre && <span id="nombre-error" role="alert" className="text-red-500 text-sm">{errors.nombre.message}</span>}
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 [&>*]:min-w-0">
           <div className="space-y-2">
-            <Label htmlFor="legajo" className="text-sm font-semibold">Legajo</Label>
+            <Label htmlFor="legajo" className="text-sm font-semibold">Legajo *</Label>
             <Input
               id="legajo"
               type="text"
+              required
+              aria-invalid={!!errors.legajo}
+              aria-describedby={errors.legajo ? "legajo-error" : undefined}
               inputMode="numeric"
-              onKeyDown={(e) => {
-                if (!/[0-9]/.test(e.key) && e.key !== "Backspace" && e.key !== "Tab" && !e.key.includes("Arrow")) {
-                  e.preventDefault();
-                }
-              }}
               {...register("legajo")}
               className={`border-2 focus:border-primary ${errors.legajo ? "border-red-500" : "border-border"}`}
             />
-            {errors.legajo && <span className="text-red-500 text-sm">{errors.legajo.message}</span>}
+            {errors.legajo && <span id="legajo-error" role="alert" className="text-red-500 text-sm">{errors.legajo.message}</span>}
           </div>
 
           <div className="space-y-2">
@@ -172,10 +178,13 @@ export function UsuarioForm() {
             <Input
               id="email"
               type="email"
+              required
+              aria-invalid={!!errors.email}
+              aria-describedby={errors.email ? "email-error" : undefined}
               {...register("email")}
               className={`border-2 focus:border-primary ${errors.email ? "border-red-500" : "border-border"}`}
             />
-            {errors.email && <span className="text-red-500 text-sm">{errors.email.message}</span>}
+            {errors.email && <span id="email-error" role="alert" className="text-red-500 text-sm">{errors.email.message}</span>}
           </div>
         </div>
 
@@ -195,8 +204,8 @@ export function UsuarioForm() {
                     const nextRoles = isChecked
                       ? [...selectedRoles, value]
                       : selectedRoles.filter((r) => r !== value);
-                    
-                    setValue("roles", nextRoles);
+
+                    setValue("roles", nextRoles, { shouldValidate: true, shouldTouch: true });
                   }}
                 />
                 <span className="text-sm font-medium text-gray-700">{label}</span>
@@ -209,7 +218,7 @@ export function UsuarioForm() {
         <div className="flex flex-col sm:flex-row gap-3 pt-4">
           <LoadingButton
             type="submit"
-            disabled={isPending}
+            disabled={isPending || !datosValidos || Object.keys(errors).length > 0}
             className="flex-1 bg-primary hover:bg-primary/90"
             loading={isPending}
             loadingText="Creando..."
@@ -220,6 +229,7 @@ export function UsuarioForm() {
       </div>
 
 
+    </fieldset>
     </form>
   )
 }

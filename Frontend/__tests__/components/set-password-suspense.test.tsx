@@ -45,7 +45,7 @@ describe('parámetros de URL en establecer contraseña', () => {
     render(<SetPasswordPage />);
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Nueva contraseña'), 'ClaveSintetica1!');
-    await user.type(screen.getByLabelText('Confirmar contrasña'), 'ClaveSintetica1!');
+    await user.type(screen.getByLabelText('Confirmar contraseña'), 'ClaveSintetica1!');
     await user.click(screen.getByRole('button', { name: 'Establecer contraseña' }));
     expect(state.setPassword).toHaveBeenCalledOnce();
     expect(state.setPassword).toHaveBeenCalledWith({ token: 'token-sintetico', password: 'ClaveSintetica1!' });

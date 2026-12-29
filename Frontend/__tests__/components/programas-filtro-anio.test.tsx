@@ -2,7 +2,7 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import Programas from '@/app/(dashboard)/programas/page';
+import Programas from '@/app/(dashboard)/programas/(listado)/page';
 import { customInstance } from '@/app/api/custom-instance';
 import { getListProgramasQueryKey, getListProgramasCoordinacionQueryKey } from '@/app/api/generated/client';
 import type { Rol } from '@/app/api/generated/model';

@@ -15,5 +15,6 @@ public class MateriaResponseDTO {
     private String codigo;
     private String nombre;
     private String area;
+    private Long areaId;
     private String departamento;
 }

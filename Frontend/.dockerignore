@@ -1,0 +1,30 @@
+# Configuración privada y credenciales: se pasa la URL pública mediante build args.
+**/.env*
+**/.npmrc
+**/.aws
+**/.ssh
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
+
+# Dependencias y resultados locales; se generan dentro de la imagen.
+node_modules
+.npm
+.next
+out
+build
+coverage
+next-env.d.ts
+**/*.tsbuildinfo
+**/*.log
+
+# Metadatos de Git, IDE y herramientas locales.
+**/.git
+**/.idea
+**/.vscode
+**/.codex
+**/.agents
+.DS_Store

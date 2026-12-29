@@ -11,6 +11,7 @@ import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.entities.Decision
 
 @Repository
 public interface DecisionComisionRepository extends JpaRepository<DecisionComisionEntity, Long> {
+    boolean existsByCarreraPlanId(Long carreraPlanId);
 
     @Query("""
         SELECT d FROM DecisionComisionEntity d

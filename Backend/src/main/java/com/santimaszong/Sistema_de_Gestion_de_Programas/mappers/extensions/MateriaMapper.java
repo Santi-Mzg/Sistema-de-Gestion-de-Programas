@@ -23,5 +23,6 @@ public interface MateriaMapper extends ToEntityMapper<MateriaCreateDTO, MateriaE
     @Override
     @Mapping(source = "departamento.nombre", target = "departamento")
     @Mapping(source = "area.nombre", target = "area")
+    @Mapping(source = "area.id", target = "areaId")
     MateriaResponseDTO toDTO(MateriaEntity entity);
 }

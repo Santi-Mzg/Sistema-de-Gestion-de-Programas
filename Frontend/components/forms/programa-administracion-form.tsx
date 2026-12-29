@@ -1,5 +1,7 @@
 "use client"
 
+import { getFormFieldErrors, formErrorMessage } from "@/lib/form-errors"
+
 import { ProgramFormSkeleton } from "@/components/ui/loading-skeletons";
 import { LoadingButton } from "@/components/ui/loading-button";
 
@@ -52,7 +54,6 @@ import {
 import { cn } from "@/lib/utils"
 import { formComboboxStyles } from "@/lib/form-field-styles"
 import { useHeader } from "@/context/header-context"
-import axios from "axios"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { ProgramaAdminFormData, ProgramaAdminFormInput, programaAdminSchema } from "@/lib/schemas/programa"
 import { FieldErrors, useForm, useWatch } from "react-hook-form"
@@ -80,6 +81,7 @@ export function SyllabusAdministrativoForm({ id }: SyllabusFormProps) {
 
   const {
     register,
+    setError,
     control,
     watch,
     setValue,
@@ -113,6 +115,8 @@ export function SyllabusAdministrativoForm({ id }: SyllabusFormProps) {
 
 
   const deptId = activeDepartamento?.departamentoId
+
+  const hydratedContext = useRef("")
 
   const programaQuery = useGetPrograma(id,
     {
@@ -178,6 +182,7 @@ export function SyllabusAdministrativoForm({ id }: SyllabusFormProps) {
 
   const { mutate: mutateSaveDraft } = useSaveDraft({
     mutation: {
+      onError: () => toast({ title: "No se pudo guardar el borrador", description: "Sus cambios siguen en pantalla. Intente nuevamente cuando se restablezca la conexión.", variant: "destructive" }),
       onSuccess: () => {
         toast({
           description: "✓ Guardado",
@@ -208,22 +213,15 @@ export function SyllabusAdministrativoForm({ id }: SyllabusFormProps) {
 
       },
       onError: (error: unknown) => {
-
-        let errorMessage = "Ocurrió un error inesperado";
-
-        if (axios.isAxiosError(error)) {
-          const backendError = error.response?.data;
-
-            errorMessage = backendError?.errors?.Error ||
-                          backendError?.message ||
-                        "Ocurrió un error inesperado";
-        } else if (error instanceof Error) {
-          errorMessage = error.message;
-        }
+          const fields = getFormFieldErrors(error, Object.keys(programaAdminSchema.shape));
+          if (Object.keys(fields).length) {
+            for (const field of Object.keys(fields)) setError(field as Parameters<typeof setError>[0], { type: 'server', message: fields[field] });
+            return;
+          }
 
         toast({
           title: "✗ Error",
-          description: errorMessage,
+          description: formErrorMessage(error, "Ocurrió un error inesperado", "summary"),
           variant: "destructive",
         })
       },
@@ -231,6 +229,7 @@ export function SyllabusAdministrativoForm({ id }: SyllabusFormProps) {
   });
 
   const onSubmit = (data: ProgramaAdminFormData) => {
+    if (isPending) return
     mutate({
       deptId: activeDepartamento!.departamentoId!,
       id,
@@ -323,6 +322,7 @@ export function SyllabusAdministrativoForm({ id }: SyllabusFormProps) {
     setLoadingDraft(true)
     try {
       const draftData = JSON.parse(draftQuery.data.payloadJson)
+      if (!draftData || typeof draftData !== "object" || Array.isArray(draftData)) throw new Error("Borrador inválido")
       // Compatibilidad con borradores guardados antes del cambio de terminología.
       draftData.docenteResponsableId ??= draftData.profesorResponsableId;
       delete draftData.profesorResponsableId;
@@ -336,8 +336,8 @@ export function SyllabusAdministrativoForm({ id }: SyllabusFormProps) {
         variant: "info",
       });
 
-    } catch (error) {
-      console.error("Error loading draft:", error)
+    } catch {
+      toast({ title: "No se pudo recuperar el borrador", description: "Puede continuar completando el formulario.", variant: "destructive" })
     } finally {
       setLoadingDraft(false)
     }
@@ -349,7 +349,7 @@ export function SyllabusAdministrativoForm({ id }: SyllabusFormProps) {
   })
 
   useEffect(() => {
-    if (!isDirty) return
+    if (!isDirty || isPending) return
     if (!activeDepartamento?.departamentoId) return
     if (!programa?.materia?.id) return
 
@@ -373,13 +373,16 @@ export function SyllabusAdministrativoForm({ id }: SyllabusFormProps) {
     activeDepartamento?.departamentoId,
     programa?.materia?.id,
     activeRole,
+    isPending,
     mutateSaveDraft,
     getValues,
   ])
 
 
  useEffect(() => {
-    if (!programa) return
+    const key = `${id}-${activeDepartamento?.departamentoId}`
+    if (!programa || (isDirty && hydratedContext.current === key)) return
+    hydratedContext.current = key
 
     setLoadingPrograma(true)
     try {
@@ -418,7 +421,7 @@ export function SyllabusAdministrativoForm({ id }: SyllabusFormProps) {
       setLoadingPrograma(false)
     }
 
-  }, [programa, docentes]);
+  }, [programa, docentes, id, activeDepartamento?.departamentoId, reset]);
 
 
   const {setHeader} = useHeader();
@@ -583,7 +586,8 @@ export function SyllabusAdministrativoForm({ id }: SyllabusFormProps) {
 
   return (
     <>
-      <form className="space-y-8">
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-8">
+        <fieldset disabled={isPending} className="min-w-0 space-y-8">
         {esRechazado && (
           <RejectionInfoCard estadoHistorico={ultimoEstado} />
         )}
@@ -1022,6 +1026,7 @@ export function SyllabusAdministrativoForm({ id }: SyllabusFormProps) {
               Cancelar
             </Button>
                       </div>
+      </fieldset>
       </form>
 
       <Dialog open={!!showDraft} onOpenChange={(open: boolean) => !open && setShowDraft(false)}>

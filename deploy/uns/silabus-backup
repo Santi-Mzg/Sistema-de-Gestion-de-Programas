@@ -1,0 +1,43 @@
+#!/bin/bash
+set -Eeuo pipefail
+umask 077
+
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+backup_dir=/var/backups/silabus
+
+compose=(
+  /usr/bin/docker compose
+  --project-directory /home/santi/silabus
+  --env-file /home/santi/silabus/.env.uns
+  -f /home/santi/silabus/compose.uns.yml
+)
+
+temporary="$(mktemp "$backup_dir/.partial-XXXXXXXX")"
+trap 'rm -f -- "$temporary"' EXIT
+trap 'echo "ERROR: respaldo fallido; revisar los mensajes anteriores." >&2' ERR
+
+echo "Inicio del respaldo: $(date -u --iso-8601=seconds)"
+
+timeout --kill-after=10s 5m \
+  "${compose[@]}" exec -T --interactive=false postgres \
+  pg_dump -U silabus -d silabus_uns --no-password -Fc \
+  > "$temporary"
+
+test -s "$temporary"
+
+timeout --kill-after=10s 1m \
+  "${compose[@]}" exec -T postgres \
+  pg_restore --list < "$temporary" > /dev/null
+
+backup_file="$backup_dir/silabus-$(date -u +%Y%m%dT%H%M%S%NZ).dump"
+
+# Publicar la copia verificada sin sobrescribir archivos existentes.
+ln -- "$temporary" "$backup_file"
+echo "Respaldo generado: $backup_file"
+
+# Borrar unicamente copias automaticas con mas de 14 dias.
+find "$backup_dir" -maxdepth 1 -type f \
+  -name 'silabus-*.dump' -mmin +20160 -print -delete
+
+echo "Respaldo y limpieza finalizados."

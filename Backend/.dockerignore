@@ -1,0 +1,31 @@
+# Configuración privada y credenciales: no enviarlas al contexto de construcción.
+**/.env*
+**/.aws
+**/.ssh
+**/.m2
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
+settings.xml
+settings-security.xml
+.mvn/settings.xml
+.mvn/settings-security.xml
+
+# Resultados locales; Maven generará los artefactos dentro de la imagen.
+target
+logs
+**/*.log
+
+# Metadatos de Git, IDE y herramientas locales.
+**/.git
+**/.idea
+**/.vscode
+**/.codex
+**/.agents
+.settings
+.classpath
+.project
+.DS_Store

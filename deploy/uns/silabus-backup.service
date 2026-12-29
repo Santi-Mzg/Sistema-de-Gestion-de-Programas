@@ -1,0 +1,18 @@
+[Unit]
+Description=Respaldo de PostgreSQL de Silabus
+Requires=docker.service
+After=docker.service
+StartLimitIntervalSec=1h
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/home/santi/silabus
+UMask=0077
+ExecStart=/bin/bash /usr/local/sbin/silabus-backup
+TimeoutStartSec=8min
+Restart=on-failure
+RestartSec=60s
+StandardOutput=journal
+StandardError=journal

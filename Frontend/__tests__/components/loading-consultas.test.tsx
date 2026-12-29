@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import Programas from '@/app/(dashboard)/programas/page';
+import Programas from '@/app/(dashboard)/programas/(listado)/page';
 import { customInstance } from '@/app/api/custom-instance';
 
 vi.mock('@/context/role-context', () => ({ useRole: () => ({ activeRole: 'ADMINISTRACION' }) }));

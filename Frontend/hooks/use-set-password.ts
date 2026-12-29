@@ -15,7 +15,8 @@ export function useSetPasswordFlow() {
     });
 
     if (!res.ok) {
-      throw new Error("Error al procesar la solicitud");
+      const body = await res.json().catch(() => null);
+      throw new Error(typeof body?.message === "string" ? body.message : "No se pudo establecer la contraseña. Intente nuevamente.");
     }
 
     setSuccess(true);

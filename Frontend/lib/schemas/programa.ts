@@ -85,12 +85,14 @@ export const programaAdminSchema = z.object({
     .number({
       error: "La cantidad de semanas es obligatoria.",
     })
+    .int("Debe ser un número entero.").max(2147483647, "El valor es demasiado grande.")
     .min(1, "Debe ser mayor que 0."),
 
   cargaHorariaSemanal: z
     .number({
       error: "La carga horaria semanal es obligatoria.",
     })
+    .int("Debe ser un número entero.").max(2147483647, "El valor es demasiado grande.")
     .min(1, "Debe ser mayor que 0."),
 
   cargaHorariaTotal: z
@@ -101,6 +103,7 @@ export const programaAdminSchema = z.object({
     .number({
       error: "Los créditos son obligatorios.",
     })
+    .int("Debe ser un número entero.").max(2147483647, "El valor es demasiado grande.")
     .min(1, "Debe ser mayor que 0."),
 
   cargaHorariaPractica: z.number().optional(),
@@ -111,9 +114,12 @@ export const programaAdminSchema = z.object({
   modalidadEvaluacion: z.string().optional(),
   bibliografia: z.string().optional(),
 
+}).superRefine((values, ctx) => {
+  if (values.cantidadSemanas * values.cargaHorariaSemanal > 2147483647)
+    ctx.addIssue({ code: "custom", path: ["cargaHorariaSemanal"], message: "La carga horaria total resultante es demasiado grande." });
 });
 
-export const programaSecretariaInicialSchema = programaAdminSchema.extend({
+export const programaSecretariaInicialSchema = programaAdminSchema.safeExtend({
   contenidosMinimos: textoRequerido("Los contenidos mínimos son obligatorios"),
   bloqueMultiple: z.array(programaCarreraSchema).min(1, "Debe agregar al menos una carrera"),
 });

@@ -81,7 +81,13 @@ public class UserController {
     }
 
     @PutMapping("/departamentos/{deptId}/usuarios/{id}")
-    public ResponseEntity<UserResponseDTO> updateUser(@PathVariable Long id, @PathVariable Long deptId, @RequestBody UserCreateDTO user) {
+    public ResponseEntity<UserResponseDTO> updateUser(@PathVariable Long id, @PathVariable Long deptId, @RequestBody UserCreateDTO user,
+            org.springframework.security.core.Authentication auth) {
+        if (user.getPassword() != null && !user.getPassword().isBlank()) {
+            UserResponseDTO actor = auth == null ? null : userService.getUserByLegajo(auth.getName());
+            if (actor == null || !id.equals(actor.getId()))
+                throw new org.springframework.security.access.AccessDeniedException("La contraseña solo puede cambiarse desde el perfil propio");
+        }
         UserResponseDTO updatedUser = userService.updateUser(id, deptId, user);
 
         return new ResponseEntity<>(updatedUser, HttpStatus.OK);

@@ -25,6 +25,17 @@ beforeEach(() => { client = new QueryClient({ defaultOptions: { queries: { stale
 afterEach(() => { client.clear(); });
 const roles: Rol[] = ['ADMINISTRACION', 'SECRETARIA', 'DOCENTE', 'COORDINADOR_AREA', 'COORDINACION_COMISION_CURRICULAR', 'DIRECCION_ADMINISTRATIVA', 'SYSTEM_ADMIN'];
 
+it.each(['carrera', 'usuario'] as const)('la eliminación de %s refresca sesión, roles y asignaciones del departamento', async entidad => {
+  const consultas = [getMeQueryKey(), getMisAreasQueryKey(6), getListUsersDepartamentoQueryKey(6), getListCarrerasAsignadasQueryKey(6)];
+  for (const key of consultas) client.setQueryData(key, {});
+  const detalle = entidad === 'carrera' ? getGetCarreraQueryKey(12) : getGetUserByIdQueryKey(12);
+  client.setQueryData(detalle, { id: 12 });
+  if (entidad === 'carrera') await invalidarCambioCarrera(client, { departamentoId: 6, carreraId: 12, eliminado: true });
+  else await invalidarCambioUsuario(client, { departamentoId: 6, usuarioId: 12, eliminado: true });
+  for (const key of consultas) expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+  expect(client.getQueryData(detalle)).toBeUndefined();
+});
+
 // Caracterización del alcance de los antiguos onSuccess: listado por prefijo y detalle opcional.
 const entidades = [
   {

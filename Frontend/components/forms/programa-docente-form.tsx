@@ -1,11 +1,13 @@
 "use client"
 
+import { getFormFieldErrors, formErrorMessage } from "@/lib/form-errors"
+
 import { ProgramFormSkeleton } from "@/components/ui/loading-skeletons";
 import { LoadingButton } from "@/components/ui/loading-button";
 
 import { invalidarConsultasPrograma } from "@/lib/invalidacion-consultas";
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -24,7 +26,6 @@ import { RejectionInfoCard } from "../ui/rejection-info-card"
 import { useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog"
 import { useHeader } from "@/context/header-context"
-import axios from "axios"
 import { ProgramaDocenteFormData, ProgramaDocenteFormInput, programaDocenteSchema } from "@/lib/schemas/programa"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm, useWatch } from "react-hook-form"
@@ -46,6 +47,7 @@ export function SyllabusDocenteForm({ id }: SyllabusFormProps) {
 
   const {
       register,
+      setError,
       control,
       setValue,
       getValues,
@@ -65,6 +67,8 @@ export function SyllabusDocenteForm({ id }: SyllabusFormProps) {
         }
     })
 
+  const hydratedContext = useRef("")
+
   const programaQuery = useGetPrograma(id,
     {
       query: {
@@ -81,6 +85,7 @@ export function SyllabusDocenteForm({ id }: SyllabusFormProps) {
 
   const { mutate: mutateSaveDraft } = useSaveDraft({
     mutation: {
+      onError: () => toast({ title: "No se pudo guardar el borrador", description: "Sus cambios siguen en pantalla. Intente nuevamente cuando se restablezca la conexión.", variant: "destructive" }),
       onSuccess: () => {
         toast({
           description: "✓ Guardado",
@@ -110,22 +115,15 @@ export function SyllabusDocenteForm({ id }: SyllabusFormProps) {
 
       },
         onError: (error: unknown) => {
-
-          let errorMessage = "Ocurrió un error inesperado";
-
-          if (axios.isAxiosError(error)) {
-            const backendError = error.response?.data;
-
-            errorMessage = backendError?.errors?.Error ||
-                          backendError?.message ||
-                          "Ocurrió un error inesperado";
-          } else if (error instanceof Error) {
-            errorMessage = error.message;
+          const fields = getFormFieldErrors(error, Object.keys(programaDocenteSchema.shape));
+          if (Object.keys(fields).length) {
+            for (const field of Object.keys(fields)) setError(field as Parameters<typeof setError>[0], { type: 'server', message: fields[field] });
+            return;
           }
 
           toast({
             title: "✗ Error",
-            description: errorMessage,
+            description: formErrorMessage(error, "Ocurrió un error inesperado", "summary"),
             variant: "destructive",
           })
         },
@@ -152,7 +150,7 @@ export function SyllabusDocenteForm({ id }: SyllabusFormProps) {
       onError: (error: Error) => {
         toast({
           title: "✗ Error",
-          description: error instanceof Error ? error.message : "Error desconocido",
+          description: formErrorMessage(error),
           variant: "destructive",
         })
       },
@@ -160,7 +158,9 @@ export function SyllabusDocenteForm({ id }: SyllabusFormProps) {
   });
 
   useEffect(() => {
-      if (programa) {
+      const key = `${id}-${activeDepartamento?.departamentoId}`
+      if (programa && (!isDirty || hydratedContext.current !== key)) {
+          hydratedContext.current = key
           reset({
               cargaHorariaPractica: programa.cargaHorariaPractica || 0,
               fundamentacion: programa.fundamentacion || "",
@@ -171,7 +171,7 @@ export function SyllabusDocenteForm({ id }: SyllabusFormProps) {
               bibliografia: programa.bibliografia || "",
           });
       }
-  }, [programa]); // Se ejecuta cuando 'programa' pasa de undefined a tener datos.
+  }, [programa, id, activeDepartamento?.departamentoId, reset]); // Se ejecuta cuando 'programa' pasa de undefined a tener datos.
 
 
     const {setHeader} = useHeader();
@@ -204,6 +204,7 @@ export function SyllabusDocenteForm({ id }: SyllabusFormProps) {
     }, [programa]);
 
   const onSubmit = (data: ProgramaDocenteFormData) => {
+    if (isPendingDocente || isPendingEstado) return
     mutateDocente({
       deptId: activeDepartamento!.departamentoId!,
       data: data,
@@ -248,6 +249,7 @@ export function SyllabusDocenteForm({ id }: SyllabusFormProps) {
     setLoadingDraft(true)
     try {
       const draftData = JSON.parse(draftQuery.data.payloadJson)
+      if (!draftData || typeof draftData !== "object" || Array.isArray(draftData)) throw new Error("Borrador inválido")
       reset(draftData)
       setShowDraft(false)
 
@@ -256,8 +258,8 @@ export function SyllabusDocenteForm({ id }: SyllabusFormProps) {
         description: "Se restauró un borrador exitosamente",
         variant: "info",
       });
-    } catch (error) {
-      console.error("Error loading draft:", error)
+    } catch {
+      toast({ title: "No se pudo recuperar el borrador", description: "Puede continuar completando el formulario.", variant: "destructive" })
     } finally {
       setLoadingDraft(false)
     }
@@ -268,7 +270,7 @@ export function SyllabusDocenteForm({ id }: SyllabusFormProps) {
   })
 
   useEffect(() => {
-    if (!isDirty || rechazDialogOpen || isPendingEstado) return
+    if (!isDirty || rechazDialogOpen || isPendingEstado || isPendingDocente) return
     if (!activeDepartamento?.departamentoId) return
     if (!programa?.materia?.id) return
 
@@ -294,6 +296,7 @@ export function SyllabusDocenteForm({ id }: SyllabusFormProps) {
     activeDepartamento?.departamentoId,
     programa?.materia?.id,
     activeRole,
+    isPendingDocente,
     mutateSaveDraft,
     getValues,
   ])
@@ -333,7 +336,7 @@ export function SyllabusDocenteForm({ id }: SyllabusFormProps) {
       onError: (error: Error) => {
         toast({
           title: "✗ Error",
-          description: "Error al formatear bibliografía: " + (error instanceof Error ? error.message : "Error desconocido"),
+          description: "Error al formatear bibliografía: " + (formErrorMessage(error)),
           variant: "destructive",
         })
       }
@@ -379,7 +382,8 @@ export function SyllabusDocenteForm({ id }: SyllabusFormProps) {
 
   return (
     <>
-      <form className="space-y-8">
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-8">
+        <fieldset disabled={isPendingDocente || isPendingEstado} className="min-w-0 space-y-8">
         {esRechazado && (
           <RejectionInfoCard estadoHistorico={ultimoEstado} />
         )}
@@ -798,6 +802,7 @@ export function SyllabusDocenteForm({ id }: SyllabusFormProps) {
           onConfirm={handleRechazarConfirm}
           isLoading={isPendingEstado}
         />
+      </fieldset>
       </form>
 
       <Dialog open={!!showDraft} onOpenChange={(open: boolean) => !open && setShowDraft(false)}>

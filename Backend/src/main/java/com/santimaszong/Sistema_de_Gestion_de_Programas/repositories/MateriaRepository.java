@@ -12,6 +12,9 @@ import java.util.List;
 
 @Repository
 public interface MateriaRepository extends JpaRepository<MateriaEntity, Long> {
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select m from MateriaEntity m where m.id = :id")
+    java.util.Optional<MateriaEntity> findForUpdateById(@Param("id") Long id);
     @Query("SELECT m FROM MateriaEntity m WHERE m.id IN :ids")
     List<MateriaEntity> findAllById(@Param("ids") List<Long> ids);
 

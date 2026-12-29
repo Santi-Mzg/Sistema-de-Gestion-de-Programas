@@ -7,6 +7,7 @@ import com.santimaszong.Sistema_de_Gestion_de_Programas.mappers.extensions.Carre
 import com.santimaszong.Sistema_de_Gestion_de_Programas.mappers.extensions.CarreraPlanMapper;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.repositories.CarreraPlanRepository;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.repositories.CarreraRepository;
+import com.santimaszong.Sistema_de_Gestion_de_Programas.repositories.DecisionComisionRepository;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.repositories.UserRepository;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.services.CarreraService;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.services.DepartamentoService;
@@ -36,6 +37,7 @@ public class CarreraServiceImpl implements CarreraService {
     private final CarreraPlanMapper planMapper;
     private final EmailService emailService;
     private final ContextoPrograma contexto;
+    private final DecisionComisionRepository decisiones;
 
     public CarreraServiceImpl(CarreraRepository carreraRepository,
                               CarreraPlanRepository planRepository,
@@ -45,7 +47,8 @@ public class CarreraServiceImpl implements CarreraService {
                               CarreraMapper carreraMapper,
                               CarreraPlanMapper planMapper,
                               EmailService emailService,
-                              ContextoPrograma contexto) {
+                              ContextoPrograma contexto,
+                              DecisionComisionRepository decisiones) {
         this.carreraRepository = carreraRepository;
         this.planRepository = planRepository;
         this.departamentoService = departamentoService;
@@ -55,12 +58,14 @@ public class CarreraServiceImpl implements CarreraService {
         this.planMapper = planMapper;
         this.emailService = emailService;
         this.contexto = contexto;
+        this.decisiones = decisiones;
     }
 
 
     @Override
     @Transactional
     public CarreraResponseDTO createCarrera(Long deptId, CarreraCreateDTO carreraDTO){
+        com.santimaszong.Sistema_de_Gestion_de_Programas.util.ValidacionEntidades.carrera(carreraDTO, true);
         CarreraEntity carreraEntity = carreraMapper.toEntity(carreraDTO);
 
         DepartamentoEntity departamento = departamentoService.getEntityById(deptId);
@@ -81,6 +86,7 @@ public class CarreraServiceImpl implements CarreraService {
     @Override
     @Transactional
     public CarreraPlanResponseDTO createCarreraPlan(Long carreraId, CarreraPlanCreateDTO planDTO){
+        com.santimaszong.Sistema_de_Gestion_de_Programas.util.ValidacionEntidades.plan(planDTO);
         CarreraPlanEntity planEntity = planMapper.toEntity(planDTO);
 
         CarreraEntity carrera = carreraRepository.findById(carreraId)
@@ -168,6 +174,7 @@ public class CarreraServiceImpl implements CarreraService {
     @Override
     @Transactional
     public CarreraResponseDTO updateCarrera(Long id, CarreraCreateDTO carreraDTO) {
+        com.santimaszong.Sistema_de_Gestion_de_Programas.util.ValidacionEntidades.carrera(carreraDTO, false);
         return carreraRepository.findById(id).map(existingCarrera -> {
             Optional.ofNullable(carreraDTO.getNombre()).ifPresent(existingCarrera::setNombre);
             Optional.ofNullable(carreraDTO.getDuracion()).ifPresent(existingCarrera::setDuracion);
@@ -188,8 +195,9 @@ public class CarreraServiceImpl implements CarreraService {
         DepartamentoEntity dpto = carrera.getDepartamento();
         Long nuevaComisionId = carreraDTO.getComisionId();
 
-        if (nuevaComisionId == null) {
-            throw new IllegalArgumentException("Debe enviar un comisionId");
+        if (nuevaComisionId == null || nuevaComisionId <= 0) {
+            throw new com.santimaszong.Sistema_de_Gestion_de_Programas.util.exception.ValidacionFormularioException(
+                    java.util.Map.of("comisionId", "Seleccione un usuario válido"));
         }
 
         UserEntity nuevaComision = userRepository.findById(nuevaComisionId)
@@ -202,7 +210,10 @@ public class CarreraServiceImpl implements CarreraService {
                 .orElseThrow(() -> new EntityNotFoundException("Usuario no relacionado al departamento"));
 
         UsuarioDepartamentoEntity udeViejaComision = carrera.getComision();
-        if (udeViejaComision != null && udeViejaComision.getCarrerasComoComision().isEmpty()){
+        if (!udeNuevaComision.isActivo()) throw new com.santimaszong.Sistema_de_Gestion_de_Programas.util.exception.ValidacionFormularioException(
+                java.util.Map.of("comisionId", "El usuario no está activo en el departamento"));
+        if (udeViejaComision != null && udeViejaComision.getId().equals(udeNuevaComision.getId())) return;
+        if (udeViejaComision != null && udeViejaComision.getCarrerasComoComision().stream().noneMatch(c -> !c.getId().equals(id))){
             udeViejaComision.getRoles().remove(Rol.COORDINACION_COMISION_CURRICULAR); // Saca rol a comision vieja si no tiene mas carreras como comision
         }
 
@@ -226,17 +237,38 @@ public class CarreraServiceImpl implements CarreraService {
     @Override
     @Transactional
     public void deleteCarrera(Long id) {
-        CarreraEntity carrera = carreraRepository.findById(id)
+        CarreraEntity carrera = carreraRepository.findForUpdateById(id)
                 .orElseThrow(() -> new EntityNotFoundException("No existe la carrera"));
-        UsuarioDepartamentoEntity udeExComision = carrera.getComision();
-        udeExComision.getRoles().remove(Rol.COORDINACION_COMISION_CURRICULAR);
-        userDptoService.save(udeExComision);
-        carreraRepository.deleteById(id);
+        if (!carrera.getPlanes().isEmpty()) {
+            throw new IllegalStateException("No se puede eliminar la carrera porque tiene planes asociados. "
+                    + "Solo pueden eliminarse previamente los planes que no tengan vínculos ni información histórica de programas.");
+        }
+        UsuarioDepartamentoEntity comision = carrera.getComision();
+        carreraRepository.delete(carrera);
+        carreraRepository.flush();
+        if (comision != null) {
+            if (carreraRepository.countByComisionId(comision.getId()) == 0) {
+                comision.getRoles().remove(Rol.COORDINACION_COMISION_CURRICULAR);
+            }
+            userDptoService.save(comision);
+            emailService.sendEmailRemocionCargo(comision.getEmail(), comision.getUsuario(),
+                    "Representante de la Comisión Curricular", "Carrera", carrera.getNombre());
+        }
     }
 
     @Override
     @Transactional
     public void deleteCarreraPlan(Long id) {
-        planRepository.deleteById(id);
+        CarreraPlanEntity plan = planRepository.findForUpdateById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Plan no existente"));
+        if (!plan.getMaterias().isEmpty()) {
+            throw new IllegalStateException("No se puede eliminar el plan porque está vinculado a programas. "
+                    + "Primero debe resolver sus bloques asociados; los de programas aprobados deben conservarse.");
+        }
+        if (decisiones.existsByCarreraPlanId(id)) {
+            throw new IllegalStateException("No se puede eliminar el plan porque tiene decisiones de comisión registradas. "
+                    + "Su información histórica debe conservarse.");
+        }
+        planRepository.delete(plan);
     }
 }

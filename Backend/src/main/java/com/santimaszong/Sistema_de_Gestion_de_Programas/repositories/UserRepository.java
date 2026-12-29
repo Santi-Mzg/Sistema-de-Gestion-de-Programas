@@ -6,10 +6,12 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import jakarta.persistence.LockModeType;
 
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.entities.UserEntity;
 
@@ -28,6 +30,13 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
     Optional<UserEntity> findByLegajoWithDepartamentosActivos(@Param("legajo") String legajo);
 
     Optional<UserEntity> findByLegajo(String legajo);
+
+    @Query("select u.id from UserEntity u where u.legajo = :legajo")
+    Optional<Long> findIdByLegajo(@Param("legajo") String legajo);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from UserEntity u where u.id = :id")
+    Optional<UserEntity> findForUpdateById(@Param("id") Long id);
 
     boolean existsByLegajo(String legajo);
 

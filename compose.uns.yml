@@ -1,0 +1,115 @@
+# Despliegue UNS: PostgreSQL, backend y frontend.
+# No combinar con docker-compose.yml o compose.pruebas.yml.
+# Validación local con variables de ejemplo, sin iniciar servicios:
+# docker compose --env-file .env.uns.example -f compose.uns.yml config --quiet
+name: silabus-uns
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${UNS_DB_NAME:-silabus_uns}
+      POSTGRES_USER: ${UNS_DB_USER:-silabus}
+      POSTGRES_PASSWORD: ${UNS_DB_PASSWORD:?Definir UNS_DB_PASSWORD en .env.uns}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - database
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      start_period: 20s
+      retries: 12
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  backend:
+    build:
+      context: ./Backend
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: uns
+      PORT: "8080"
+      SERVER_PORT: "8080"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${UNS_DB_NAME:-silabus_uns}
+      SPRING_DATASOURCE_USERNAME: ${UNS_DB_USER:-silabus}
+      SPRING_DATASOURCE_PASSWORD: ${UNS_DB_PASSWORD:?Definir UNS_DB_PASSWORD en .env.uns}
+      JWT_SECRET: ${UNS_JWT_SECRET:?Definir UNS_JWT_SECRET en .env.uns}
+      RESEND_API_KEY: ${UNS_RESEND_API_KEY:?Definir UNS_RESEND_API_KEY en .env.uns}
+      RESEND_FROM_EMAIL: ${UNS_RESEND_FROM_EMAIL:?Definir UNS_RESEND_FROM_EMAIL en .env.uns}
+      GEMINI_API_KEY: ${UNS_GEMINI_API_KEY:?Definir UNS_GEMINI_API_KEY en .env.uns}
+      # JSON conserva el nombre exacto de la propiedad consumida por @Value.
+      SPRING_APPLICATION_JSON: >-
+        {"app":{"allowed-origins":"${UNS_PUBLIC_URL:-https://silabus.uns.edu.ar}","frontend-url":"${UNS_PUBLIC_URL:-https://silabus.uns.edu.ar}"}}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      application:
+        # Salida para Resend/Gemini; la red de PostgreSQL es interna.
+        gw_priority: 1
+      database: {}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  frontend:
+    build:
+      context: ./Frontend
+      args:
+        # El Dockerfile debe consumir este argumento antes de ejecutar next build.
+        NEXT_PUBLIC_API_URL: http://backend:8080
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      NEXT_PUBLIC_API_URL: http://backend:8080
+    ports:
+      - target: 3000
+        published: "${UNS_HTTP_PORT:-3000}"
+        # Mantener local hasta acordar la conexión del proxy institucional.
+        host_ip: ${UNS_HTTP_BIND:-127.0.0.1}
+        protocol: tcp
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - application
+    healthcheck:
+      # Comprobación HTTP con Node, sin depender de curl en la imagen Alpine.
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          const http = require('node:http');
+          const req = http.get('http://127.0.0.1:3000/login', (res) => {
+            res.resume();
+            process.exit(res.statusCode >= 200 && res.statusCode < 400 ? 0 : 1);
+          });
+          req.on('error', () => process.exit(1));
+          req.setTimeout(4000, () => { req.destroy(); process.exit(1); });
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+networks:
+  application: {}
+  database:
+    internal: true
+
+volumes:
+  postgres_data:

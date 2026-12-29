@@ -1,5 +1,7 @@
 "use client"
 
+import { getFormFieldErrors, formErrorMessage } from "@/lib/form-errors"
+
 import { EntityCreateSkeleton } from "@/components/ui/loading-skeletons";
 import { LoadingButton } from "@/components/ui/loading-button";
 
@@ -18,8 +20,7 @@ import { useRouter } from "next/navigation"
 import { useQueryClient } from "@tanstack/react-query";
 import { useHeader } from "@/context/header-context"
 import { GraduationCap } from "lucide-react"
-import axios from "axios"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 
 export function CarreraForm() {
@@ -42,13 +43,17 @@ export function CarreraForm() {
     })
   }, [])
 
-  const { 
-    register, 
-    handleSubmit, 
-    formState: { errors }, 
+  const {
+    register,
+    control,
+    setError,
+    handleSubmit,
+    formState: { errors },
     reset,
     setValue
   } = useForm<CreateCarreraFormInput, unknown, CreateCarreraFormData>({
+    mode: "onTouched",
+    defaultValues: { nombre: "", duracion: "", planAnio: "", planVersion: 1 },
     resolver: zodResolver(createCarreraSchema)
   })
 
@@ -65,25 +70,18 @@ export function CarreraForm() {
 
           void invalidarCambioCarrera(queryClient, { departamentoId: activeDepartamento?.departamentoId });
 
-          router.push('/carreras'); 
+          router.push('/carreras');
         },
         onError: (error: unknown) => {
-
-          let errorMessage = "Ocurrió un error inesperado";
-
-          if (axios.isAxiosError(error)) {
-            const backendError = error.response?.data;
-            
-            errorMessage = backendError?.errors?.Error || 
-                          backendError?.message || 
-                          "Ocurrió un error inesperado";
-          } else if (error instanceof Error) {
-            errorMessage = error.message;
-          }
+        const fields = getFormFieldErrors(error, Object.keys(createCarreraSchema.shape));
+        if (Object.keys(fields).length) {
+          for (const field of Object.keys(fields)) setError(field as keyof typeof createCarreraSchema.shape, { type: "server", message: fields[field] });
+          return;
+        }
 
           toast({
             title: "✗ Error",
-            description: errorMessage,
+            description: formErrorMessage(error, "Ocurrió un error inesperado", "summary"),
             variant: "destructive",
           })
         },
@@ -91,11 +89,15 @@ export function CarreraForm() {
   });
 
 
+  const values = useWatch({ control })
+  const datosValidos = createCarreraSchema.safeParse(values).success
+
   const onSubmit = (formData: CreateCarreraFormData) => {
-    mutate({ 
+    if (isPending) return
+    mutate({
       deptId: activeDepartamento!.departamentoId!,
-      data: formData 
-    }); 
+      data: formData
+    });
   }
 
 
@@ -106,7 +108,8 @@ export function CarreraForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
+      <fieldset disabled={isPending} className="min-w-0 space-y-6">
       <div className="border-l-4 border-primary px-6 py-4 bg-primary/5 rounded-r-lg space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 [&>*]:min-w-0">
           <div className="space-y-2">
@@ -117,8 +120,10 @@ export function CarreraForm() {
               id="nombre"
               {...register("nombre")}
               className={`border-2 focus:border-primary ${errors.nombre ? "border-red-500" : "border-border"}`}
+            aria-invalid={!!errors.nombre}
+              aria-describedby={errors.nombre ? "nombre-error" : undefined}
             />
-            {errors.nombre && <span className="text-red-500 text-sm">{errors.nombre.message}</span>}
+            {errors.nombre && <span id="nombre-error" role="alert" className="text-red-500 text-sm">{errors.nombre.message}</span>}
           </div>
 
           <div className="space-y-2">
@@ -138,7 +143,7 @@ export function CarreraForm() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 [&>*]:min-w-0">
           <div className="space-y-2">
-            <Label className="text-sm font-semibold">
+            <Label htmlFor="planAnio" className="text-sm font-semibold">
               Plan *
             </Label>
             <Select
@@ -149,7 +154,7 @@ export function CarreraForm() {
                 })
               }
             >
-              <SelectTrigger className={`border-2 focus:border-primary ${errors.planAnio ? "border-red-500" : "border-border"}`}>
+              <SelectTrigger id="planAnio" aria-invalid={!!errors.planAnio} aria-describedby={errors.planAnio ? "planAnio-error" : undefined} className={`border-2 focus:border-primary ${errors.planAnio ? "border-red-500" : "border-border"}`}>
                 <SelectValue placeholder="Seleccionar año" />
               </SelectTrigger>
               <SelectContent>
@@ -160,7 +165,7 @@ export function CarreraForm() {
                 ))}
               </SelectContent>
             </Select>
-            {errors.planAnio && <span className="text-red-500 text-sm">{errors.planAnio.message}</span>}
+            {errors.planAnio && <span id="planAnio-error" role="alert" className="text-red-500 text-sm">{errors.planAnio.message}</span>}
           </div>
 
           <div className="space-y-2">
@@ -174,8 +179,10 @@ export function CarreraForm() {
               min="1"
               {...register("planVersion", { valueAsNumber: true })}
               className={`border-2 focus:border-primary ${errors.planVersion ? "border-red-500" : "border-border"}`}
+            aria-invalid={!!errors.planVersion}
+              aria-describedby={errors.planVersion ? "planVersion-error" : undefined}
             />
-            {errors.planVersion && <span className="text-red-500 text-sm">{errors.planVersion.message}</span>}
+            {errors.planVersion && <span id="planVersion-error" role="alert" className="text-red-500 text-sm">{errors.planVersion.message}</span>}
           </div>
 
           <div className="space-y-2">
@@ -187,8 +194,10 @@ export function CarreraForm() {
               placeholder="Ej: 10"
               {...register("duracion")}
               className={`border-2 focus:border-primary ${errors.duracion ? "border-red-500" : "border-border"}`}
+            aria-invalid={!!errors.duracion}
+              aria-describedby={errors.duracion ? "duracion-error" : undefined}
             />
-            {errors.duracion && <span className="text-red-500 text-sm">{errors.duracion.message}</span>}
+            {errors.duracion && <span id="duracion-error" role="alert" className="text-red-500 text-sm">{errors.duracion.message}</span>}
           </div>
         </div>
 
@@ -196,7 +205,7 @@ export function CarreraForm() {
         <div className="flex flex-col sm:flex-row gap-3 pt-4">
           <LoadingButton
             type="submit"
-            disabled={isPending}
+            disabled={isPending || !datosValidos || Object.keys(errors).length > 0}
             className="flex-1 bg-primary hover:bg-primary/90"
             loading={isPending}
             loadingText="Creando..."
@@ -205,6 +214,7 @@ export function CarreraForm() {
           </LoadingButton>
         </div>
       </div>
+    </fieldset>
     </form>
   )
 }

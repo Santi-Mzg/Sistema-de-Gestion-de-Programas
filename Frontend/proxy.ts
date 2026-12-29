@@ -6,6 +6,7 @@
     "/login",
     "/forgot-password",
     "/set-password",
+    "/resend-activation",
   ];
 
 

@@ -286,7 +286,9 @@ export function CarrerasList({
 
             <div className="bg-destructive/10 border-2 border-destructive/20 rounded-lg p-4 my-4">
               <p className="text-sm text-foreground">
-                Esta acción no se puede deshacer. Se eliminarán todos los datos asociados a la carrera.
+                Solo se puede eliminar una carrera sin planes asociados. Si tiene comisión asignada,
+                se le notificará la desvinculación y conservará su rol si representa otras carreras.
+                Esta acción no se puede deshacer.
               </p>
             </div>
 

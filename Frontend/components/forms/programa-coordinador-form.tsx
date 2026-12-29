@@ -21,7 +21,7 @@ import { useRole } from "@/context/role-context"
 import { useQueryClient } from "@tanstack/react-query";
 import { useHeader } from "@/context/header-context"
 import { ProgramaCarreraBlockFieldCoord } from "./programa-carrera-block-field-coord"
-import axios from "axios"
+import { formErrorMessage } from "@/lib/form-errors"
 import { LabelWithTooltip } from "../ui/label-with-tooltip"
 
 import { useGetDraft, getGetDraftQueryKey, useSaveDraft } from '@/app/api/generated/client';
@@ -51,8 +51,11 @@ export function SyllabusCoordinadorForm({ id, carreraId }: SyllabusFormProps) {
 
   const [previousFormSources, setPreviousFormSources] = useState<[typeof programa, typeof carreraId] | null>(null)
   if (previousFormSources === null || previousFormSources[0] !== programa || previousFormSources[1] !== carreraId) {
+    const anterior = previousFormSources?.[0]?.bloqueMultiple?.find(block => block.plan?.id === carreraId);
+    const edicionLocal = previousFormSources?.[1] === carreraId && !!bloque
+      && (bloque.contribucion ?? '') !== (anterior?.contribucion ?? '');
     setPreviousFormSources([programa, carreraId])
-    if (programa?.bloqueMultiple) {
+    if (programa?.bloqueMultiple && !edicionLocal) {
       const found = programa.bloqueMultiple.find(block => block.plan?.id === carreraId);
       setBloque(found);
     }
@@ -64,7 +67,7 @@ export function SyllabusCoordinadorForm({ id, carreraId }: SyllabusFormProps) {
     query: { enabled: !!programa?.materia?.id && !!carreraId && activeRole === 'COORDINACION_COMISION_CURRICULAR',
       queryKey: getGetDraftQueryKey(activeDepartamento?.departamentoId ?? 0, programa?.materia?.id ?? 0, draftParams), retry: false }
   });
-  const saveDraft = useSaveDraft();
+  const saveDraft = useSaveDraft({ mutation: { onError: () => toast({ title: 'No se pudo guardar el borrador', description: 'Sus cambios siguen en pantalla. Puede reintentar.', variant: 'destructive' }) } });
   const valorInicial = programa?.bloqueMultiple?.find(b => b.plan?.id === carreraId)?.contribucion ?? '';
   const { mutate, isPending } = useActualizarEstado({
     mutation: {
@@ -82,21 +85,9 @@ export function SyllabusCoordinadorForm({ id, carreraId }: SyllabusFormProps) {
       },
         onError: (error: unknown) => {
 
-          let errorMessage = "Ocurrió un error inesperado";
-
-          if (axios.isAxiosError(error)) {
-            const backendError = error.response?.data;
-
-            errorMessage = backendError?.errors?.Error ||
-                          backendError?.message ||
-                          "Ocurrió un error inesperado";
-          } else if (error instanceof Error) {
-            errorMessage = error.message;
-          }
-
           toast({
             title: "✗ Error",
-            description: errorMessage,
+            description: formErrorMessage(error, "Ocurrió un error inesperado", "summary"),
             variant: "destructive",
           })
         },
@@ -194,7 +185,8 @@ export function SyllabusCoordinadorForm({ id, carreraId }: SyllabusFormProps) {
   }
 
   return (
-    <form className="space-y-8">
+    <form className="space-y-8" onSubmit={event => event.preventDefault()}>
+      <fieldset disabled={isPending} className="min-w-0 space-y-8">
       {draft.data?.payloadJson && <div className="p-4 rounded-lg border-2 border-primary/20 bg-primary/5 flex flex-wrap gap-3 items-center">
         <span>Hay un borrador de su contribución para este bloque.</span>
         <DraftButton type="button" variant="outline" onClick={() => {
@@ -489,6 +481,7 @@ export function SyllabusCoordinadorForm({ id, carreraId }: SyllabusFormProps) {
         onConfirm={handleRechazarConfirm}
         isLoading={isPending}
       />
+      </fieldset>
     </form>
   )
 }

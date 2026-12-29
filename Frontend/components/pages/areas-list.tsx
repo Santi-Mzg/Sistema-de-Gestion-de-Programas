@@ -5,7 +5,7 @@ import { LoadingButton } from "@/components/ui/loading-button";
 
 import { invalidarCambioArea } from "@/lib/invalidacion-consultas";
 
-import { useState, useMemo, useEffect } from "react"
+import { useState, useMemo, useEffect, useRef } from "react"
 import { useMobileView } from "@/hooks/use-mobile-view"
 import { EntityMobileCard } from "./entity-mobile-card"
 import { Search, Edit2, Trash2, Layers } from "lucide-react"
@@ -18,7 +18,7 @@ import Link from "next/link"
 import { useRole } from "@/context/role-context"
 import { toast } from "@/hooks/use-toast"
 import { useHeader } from "@/context/header-context"
-import axios from "axios"
+import { formErrorMessage } from "@/lib/form-errors"
 import { useDept } from "@/context/dept-context"
 import { useQueryClient } from "@tanstack/react-query";
 import { PageNavigation } from "../nav/page-nav"
@@ -46,6 +46,7 @@ export function AreasList({
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [selectedArea, setSelectedArea] = useState<AreaResponseDTO | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const deleteInFlight = useRef(false)
   const router = useRouter()
   const { activeDepartamento } = useDept()
   const queryClient = useQueryClient();
@@ -65,6 +66,7 @@ export function AreasList({
   }, [activeRole])
 
   const handleDeleteClick = (area: AreaResponseDTO) => {
+    if (deleteInFlight.current) return
     setSelectedArea(area)
     setDeleteDialogOpen(true)
   }
@@ -82,55 +84,33 @@ export function AreasList({
 
 
 
-  const { mutate, isPending } = useDeleteArea({
-    mutation: {
-        onSuccess: (_, variables) => {
-          toast({
-            title: "✓ Éxito",
-            description: "Área eliminada exitosamente",
-            variant: "success",
-          })
-
-          void invalidarCambioArea(queryClient, { departamentoId: activeDepartamento!.departamentoId!, areaId: variables.id, eliminado: true });
-        },
-        onError: (error: unknown) => {
-
-          let errorMessage = "Ocurrió un error inesperado";
-
-          if (axios.isAxiosError(error)) {
-            const backendError = error.response?.data;
-
-            errorMessage = backendError?.errors?.Error ||
-                          backendError?.message ||
-                          "Ocurrió un error inesperado";
-          } else if (error instanceof Error) {
-            errorMessage = error.message;
-          }
-
-          toast({
-            title: "✗ Error",
-            description: errorMessage,
-            variant: "destructive",
-          })
-        },
-    }
-  });
+  const { mutateAsync: eliminarArea } = useDeleteArea({ mutation: { retry: false } });
 
   const handleDeleteConfirm = async () => {
-    if (!selectedArea?.id) return
-
+    if (!selectedArea?.id || deleteInFlight.current) return
+    const areaId = selectedArea.id
+    const departamentoId = activeDepartamento?.departamentoId
+    deleteInFlight.current = true
     setIsSubmitting(true)
     try {
-
-      mutate({ id: selectedArea.id });
-
-      setDeleteDialogOpen(false)
-      setSelectedArea(null)
-    } catch (error) {
-      console.error("Error deleting area:", error)
+      await eliminarArea({ id: areaId })
+      
+      toast({ title: "✓ Éxito", description: "Área eliminada exitosamente", variant: "success" })
+      void invalidarCambioArea(queryClient, { departamentoId, areaId, eliminado: true })
+    } catch (error: unknown) {
+      toast({
+        title: "✗ Error",
+        description: formErrorMessage(error, "No se pudo eliminar el área. Intente nuevamente."),
+        variant: "destructive",
+      })
     } finally {
+      deleteInFlight.current = false
+
       setIsSubmitting(false)
     }
+
+    setDeleteDialogOpen(false)
+    setSelectedArea(null)
   }
 
   if (!activeRole) {
@@ -252,7 +232,13 @@ export function AreasList({
       </div>
 
       {(activeRole === 'SYSTEM_ADMIN' || activeRole === 'DIRECCION_ADMINISTRATIVA' || activeRole === 'SECRETARIA') && (
-        <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <Dialog open={deleteDialogOpen} onOpenChange={open => {
+          if (deleteInFlight.current) return
+          setDeleteDialogOpen(open)
+          if (!open) {
+            setSelectedArea(null)
+          }
+        }}>
           <DialogContent className="max-w-md">
             <DialogHeader>
               <DialogTitle className="text-2xl font-bold text-destructive flex items-center gap-2">
@@ -267,7 +253,8 @@ export function AreasList({
 
             <div className="bg-destructive/10 border-2 border-destructive/20 rounded-lg p-4 my-4">
               <p className="text-sm text-foreground">
-                Esta acción no se puede deshacer. Se eliminarán todos los datos asociados al área.
+                Solo se puede eliminar un área sin materias asignadas. Si tiene materias, primero debe reasignarlas a otras áreas.
+                Si tiene coordinador, se le notificará la desasignación del área. Esta acción no se puede deshacer.
               </p>
             </div>
 

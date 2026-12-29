@@ -4,6 +4,7 @@ import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.entities.*;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.enums.Rol;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.domain.enums.TokenType;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.repositories.PasswordTokenRepository;
+import com.santimaszong.Sistema_de_Gestion_de_Programas.repositories.AreaRepository;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.services.ProgramaService;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.services.UsuarioDepartamentoService;
 import com.santimaszong.Sistema_de_Gestion_de_Programas.services.auth.AuthService;
@@ -21,15 +22,21 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Page;
 
 import jakarta.persistence.EntityNotFoundException;
+import com.santimaszong.Sistema_de_Gestion_de_Programas.util.ValidacionEntidades;
+import com.santimaszong.Sistema_de_Gestion_de_Programas.util.exception.ValidacionFormularioException;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 
 @Service
 public class UserServiceImpl implements UserService {
+
+    private static final Pattern COMPLEJIDAD_PASSWORD = Pattern.compile(
+            "(?s)(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[!@#$%^&*(),.?\":{}|<>]).*");
 
     private final UserRepository userRepository;
     private final PasswordTokenRepository tokenRepository;
@@ -39,6 +46,7 @@ public class UserServiceImpl implements UserService {
     private final ProgramaService programaService;
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
+    private final AreaRepository areas;
 
 
     public UserServiceImpl(UserRepository userRepository,
@@ -48,7 +56,8 @@ public class UserServiceImpl implements UserService {
                            EmailService emailService,
                            ProgramaService programaService,
                            UserMapper userMapper,
-                           PasswordEncoder passwordEncoder) {
+                           PasswordEncoder passwordEncoder,
+                           AreaRepository areas) {
 
         this.userRepository = userRepository;
         this.tokenRepository = tokenRepository;
@@ -58,12 +67,14 @@ public class UserServiceImpl implements UserService {
         this.programaService = programaService;
         this.userMapper = userMapper;
         this.passwordEncoder = passwordEncoder;
+        this.areas = areas;
     }
 
 
     @Override
     @Transactional
     public UserResponseDTO createUser(Long deptId, UserCreateDTO userDTO){
+        ValidacionEntidades.usuario(userDTO, true);
         UserEntity user;
         boolean nuevoUsuario = false;
 
@@ -79,7 +90,8 @@ public class UserServiceImpl implements UserService {
                 UsuarioDepartamentoEntity ude = existingUDE.get();
 
                 if(ude.isActivo()) { // Esta activo
-                    throw new IllegalArgumentException("Usuario ya registrado en el departamento indicado");
+                    throw ValidacionFormularioException.usuario(
+                            java.util.Map.of("legajo", "El usuario ya está registrado en este departamento"));
                 }
 
                 // Sino lo reactivamos
@@ -290,7 +302,13 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public UserResponseDTO updateUser(Long id, Long deptId, UserCreateDTO userDTO) {
+        ValidacionEntidades.usuario(userDTO, false);
         return userRepository.findById(id).map(existingUser -> {
+            String nuevaPassword = userDTO.getPassword();
+            boolean cambiaPassword = nuevaPassword != null && !nuevaPassword.isBlank();
+            if (cambiaPassword && (nuevaPassword.length() < 8 || !COMPLEJIDAD_PASSWORD.matcher(nuevaPassword).matches())) {
+                throw new IllegalStateException("La nueva contraseña debe tener al menos 8 caracteres, una mayúscula, una minúscula, un número y un carácter especial.");
+            }
             Optional.ofNullable(userDTO.getNombre()).ifPresent(existingUser::setNombre);
             Optional.ofNullable(userDTO.getApellido()).ifPresent(existingUser::setApellido);
             Optional.ofNullable(userDTO.getLegajo()).ifPresent(existingUser::setLegajo);
@@ -301,9 +319,9 @@ public class UserServiceImpl implements UserService {
                 }
                 ude.setEmail(email);
             });
-            Optional.ofNullable(userDTO.getPassword()).ifPresent( password -> {
-                existingUser.setPassword(passwordEncoder.encode(password));
-            });
+            if (cambiaPassword) {
+                existingUser.setPassword(passwordEncoder.encode(nuevaPassword));
+            }
 
             UserEntity savedUserEntity = userRepository.save(existingUser);
 
@@ -353,21 +371,28 @@ public class UserServiceImpl implements UserService {
     private void validarQuePuedeDarseDeBaja(
             UsuarioDepartamentoEntity ude
     ) {
+        if (areas.countByCoordinadorId(ude.getId()) > 0) {
+            throw new IllegalStateException("No se puede dar de baja al usuario porque coordina una o más áreas. "
+                    + "Primero debe reasignar o desasignar esas coordinaciones.");
+        }
         if (!ude.getCarrerasComoComision().isEmpty()) {
             throw new IllegalStateException(
-                    "No se puede dar de baja al usuario porque coordina una o más carreras"
+                    "No se puede dar de baja al usuario porque coordina una o más carreras. "
+                            + "Primero debe reasignar la representación de esas carreras a otro usuario."
             );
         }
 
         if (ude.getRoles().contains(Rol.SECRETARIA)) {
             throw new IllegalStateException(
-                    "No se puede dar de baja al usuario porque actualmente ocupa el cargo de Secretaría Académica"
+                    "No se puede dar de baja al usuario porque actualmente ocupa el cargo de Secretaría Académica. "
+                            + "Primero debe asignar otra persona a Secretaría Académica del departamento."
             );
         }
 
         if (ude.getRoles().contains(Rol.DIRECCION_ADMINISTRATIVA)) {
             throw new IllegalStateException(
-                    "No se puede dar de baja al usuario porque actualmente ocupa el cargo de Dirección Administrativa"
+                    "No se puede dar de baja al usuario porque actualmente ocupa el cargo de Dirección Administrativa. "
+                            + "Primero debe asignar otra persona a Dirección Administrativa del departamento."
             );
         }
 
@@ -379,7 +404,8 @@ public class UserServiceImpl implements UserService {
 
         if (programaService.tieneProgramasActivosComoDocente(ude)) {
             throw new IllegalStateException(
-                    "No se puede dar de baja al usuario porque posee programas activos como docente responsable"
+                    "No se puede dar de baja al usuario porque es docente responsable de uno o más programas en proceso. "
+                            + "Primero debe reasignar esos programas a otro docente o finalizar su tramitación."
             );
         }
     }

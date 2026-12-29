@@ -12,7 +12,7 @@ class ProgramaWebConfigTest {
     @Test
     void conversorWebAceptaEstadosAnterioresYActualesPeroRechazaDesconocidos() {
         var conversion = new DefaultFormattingConversionService();
-        new ProgramaWebConfig(mock(ProgramaContextInterceptor.class)).addFormatters(conversion);
+        new ProgramaWebConfig(mock(ProgramaContextInterceptor.class), mock(GestionEntidadesInterceptor.class)).addFormatters(conversion);
         assertThat(conversion.convert("COMPLETO_POR_PROFESOR", EstadoPrograma.class))
                 .isEqualTo(EstadoPrograma.PENDIENTE_DE_COMISIONES_CURRICULARES);
         assertThat(conversion.convert("PENDIENTE_DE_COMISIONES_CURRICULARES", EstadoPrograma.class))

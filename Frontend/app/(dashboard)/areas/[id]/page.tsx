@@ -5,6 +5,10 @@ import { LoadingButton } from "@/components/ui/loading-button";
 
 import { invalidarCoordinacionArea, invalidarCambioArea } from "@/lib/invalidacion-consultas";
 
+import { useFormValidation } from "@/hooks/use-form-validation"
+import { useEntityForm, hasFormChanges } from "@/hooks/use-entity-form"
+import { areaSchema } from "@/lib/schemas/area"
+
 import type React from "react"
 
 import { useState, useEffect } from "react"
@@ -28,6 +32,7 @@ import { useDept } from "@/context/dept-context"
 import { useRole } from "@/context/role-context"
 import { useHeader } from "@/context/header-context"
 import { toast } from "@/hooks/use-toast"
+import { formErrorMessage } from "@/lib/form-errors"
 import axios from "axios"
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -58,8 +63,10 @@ export default function EditAreaPage() {
       await asignacion.mutateAsync({ deptId, id: Number(id), params: { rolActivo: activeRole }, data: usuarioId === null ? {} : { usuarioId } });
       await invalidarCoordinacionArea(queryClient, deptId, Number(id));
       toast({ title: '✓ Éxito', description: usuarioId ? 'Coordinación asignada' : 'Coordinación desasignada', variant: 'success' });
+      return true;
     } catch (error) {
       toast({ title: '✗ Error', description: axios.isAxiosError(error) ? error.response?.data?.errors?.Error ?? 'No se pudo actualizar la coordinación' : 'No se pudo actualizar la coordinación', variant: 'destructive' });
+      return false;
     }
   };
 
@@ -82,24 +89,15 @@ export default function EditAreaPage() {
     })
   }, [area])
 
-  const [isLoading, setIsLoading] = useState(false)
-  const [formData, setFormData] = useState<AreaCreateDTO>({
-        nombre: area?.nombre,
-  })
-
-  const [previousFormSources, setPreviousFormSources] = useState<[typeof area, typeof activeDepartamento] | null>(null)
-  if (previousFormSources === null || previousFormSources[0] !== area || previousFormSources[1] !== activeDepartamento) {
-    setPreviousFormSources([area, activeDepartamento])
-    if (area) {
-
-      setFormData({
-          nombre: area.nombre,
-      })
-    }
-  }
+  const [formData, setFormData, initialFormData] = useEntityForm<AreaCreateDTO>({
+    nombre: area?.nombre ?? ""
+  }, `${id}-${activeDepartamento?.departamentoId}`)
+  const validation = useFormValidation(areaSchema, formData)
+  const hayCambios = hasFormChanges(areaSchema, formData, initialFormData)
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target
+    validation.clearFieldError(name)
     setFormData((prev) => ({
       ...prev,
       [name]: value,
@@ -120,46 +118,23 @@ export default function EditAreaPage() {
             router.push('/areas');
           },
         onError: (error: unknown) => {
-
-          let errorMessage = "Ocurrió un error inesperado";
-
-          if (axios.isAxiosError(error)) {
-            const backendError = error.response?.data;
-
-            errorMessage = backendError?.errors?.Error ||
-                          backendError?.message ||
-                          "Ocurrió un error inesperado";
-          } else if (error instanceof Error) {
-            errorMessage = error.message;
-          }
+          if (validation.handleServerError(error)) return
 
           toast({
             title: "✗ Error",
-            description: errorMessage,
+            description: formErrorMessage(error, "Ocurrió un error inesperado", "summary"),
             variant: "destructive",
           })
         },
         }
     });
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const puedeGuardar = !!area?.id && (havePermissions) && validation.valid && hayCambios && !isPending
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    setIsLoading(true)
-
-    try {
-      if(area?.id) {
-        mutateDpto({
-            id: area.id,
-            data: formData
-        });
-
-      }
-    //   router.push("/Areas")
-    } catch (error) {
-      console.error("Error updating Area:", error)
-    } finally {
-      setIsLoading(false)
-    }
+    const data = validation.validateSubmit()
+    if (!puedeGuardar || !area?.id || !data) return
+    mutateDpto({ id: area.id, data })
   }
 
   if (!activeDepartamento || !activeDepartamento.departamentoId || !activeRole) {
@@ -210,7 +185,8 @@ export default function EditAreaPage() {
                 <CardDescription className="text-base">Datos del área</CardDescription>
               </CardHeader>
               <CardContent className="p-6">
-                <form className="space-y-6">
+                <form onSubmit={handleSubmit} noValidate className="space-y-6">
+                  <fieldset disabled={isPending} className="min-w-0 space-y-6">
                   <div className="space-y-2">
                     <Label htmlFor="nombre" className="text-sm font-semibold">
                       Nombre del área *
@@ -218,6 +194,7 @@ export default function EditAreaPage() {
                     <Input
                       id="nombre"
                       name="nombre"
+                      {...validation.fieldProps("nombre")}
                       value={formData.nombre}
                       onChange={handleChange}
                       placeholder="Ej: Area de Agronomía"
@@ -225,14 +202,14 @@ export default function EditAreaPage() {
                       className="border-2 border-border focus:border-primary"
                       readOnly={!havePermissions}
                     />
+                    {validation.errors.nombre && <p id="nombre-error" role="alert" className="text-red-500 text-sm">{validation.errors.nombre}</p>}
                   </div>
 
                   {havePermissions && (
                     <div className="flex gap-3 pt-4 border-t-2 border-border">
                       <LoadingButton
-                        type="button"
-                        onClick={handleSubmit}
-                        disabled={isPending || !formData.nombre}
+                        type="submit"
+                        disabled={!puedeGuardar}
                         className="flex-1 bg-primary hover:bg-primary/90"
                         loading={isPending}
                         loadingText="Guardando..."
@@ -241,6 +218,7 @@ export default function EditAreaPage() {
                       </LoadingButton>
                     </div>
                   )}
+                </fieldset>
                 </form>
               </CardContent>
             </Card>
@@ -312,7 +290,7 @@ export default function EditAreaPage() {
           </div>
         </div>
         {havePermissions && <UserSelectorDialog open={selectorOpen} onOpenChange={setSelectorOpen}
-          onConfirm={usuario => { if (usuario.id) void asignar(usuario.id); }} currentUser={area.coordinador}
+          onConfirm={usuario => usuario.id ? asignar(usuario.id) : false} currentUser={area.coordinador}
           availableUsers={candidatos.data} title="Seleccionar coordinador de área"
           description="Elige un usuario del departamento para asignar la coordinación del área"
           roleLabel="Coordinador actual" confirmLabel="Asignar coordinador" isLoading={candidatos.isLoading || asignacion.isPending} />}

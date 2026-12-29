@@ -13,6 +13,11 @@ import java.util.Optional;
 
 @Repository
 public interface CarreraRepository extends JpaRepository<CarreraEntity, Long> {
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from CarreraEntity c where c.id = :id")
+    Optional<CarreraEntity> findForUpdateById(@Param("id") Long id);
+
+    long countByComisionId(Long comisionId);
 
 
     @Query("""

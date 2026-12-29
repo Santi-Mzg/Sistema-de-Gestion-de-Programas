@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CoordinadorAreaDashboard } from '@/components/dashboards/coordinador-area-dashboard';
-import Areas from '@/app/(dashboard)/areas/page';
+import Areas from '@/app/(dashboard)/areas/(listado)/page';
 import { customInstance } from '@/app/api/custom-instance';
 import type { AreaResponseDTO } from '@/app/api/generated/model';
 

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { formErrorMessage } from "@/lib/form-errors"
 import { Search, User, Check } from "lucide-react"
 import {
   Dialog,
@@ -18,7 +19,7 @@ import { OptionsSkeleton } from "@/components/ui/loading-skeletons";
 interface UserSelectorDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onConfirm: (user: UserResponseDTO) => void
+  onConfirm: (user: UserResponseDTO) => void | boolean | Promise<void | boolean>
 
   title: string
   description?: string
@@ -46,6 +47,8 @@ export function UserSelectorDialog({
 }: UserSelectorDialogProps) {
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedUser, setSelectedUser] = useState<UserResponseDTO | null>(null)
+  const [confirming, setConfirming] = useState(false)
+  const [error, setError] = useState("")
 
   const filteredUsers = availableUsers.filter((u) =>
     `${u.nombre} ${u.apellido} ${u.legajo}`
@@ -53,22 +56,31 @@ export function UserSelectorDialog({
       .includes(searchTerm.toLowerCase())
   )
 
-  const handleConfirm = () => {
-    if (!selectedUser) return
-    onConfirm(selectedUser)
-    onOpenChange(false)
-    setSelectedUser(null)
-    setSearchTerm("")
+  const handleConfirm = async () => {
+    if (!selectedUser || selectedUser.id === currentUser?.id || isLoading || confirming) return
+    setConfirming(true)
+    setError("")
+    try {
+      if (await onConfirm(selectedUser) === false) { setError("No se pudo guardar la asignación. Puede reintentar."); return }
+      onOpenChange(false)
+      setSelectedUser(null)
+      setSearchTerm("")
+    } catch (cause) {
+      setError(formErrorMessage(cause, "No se pudo guardar la asignación. Puede reintentar."))
+      // El formulario solicitante muestra el error; la selección queda disponible para reintentar.
+    } finally { setConfirming(false) }
   }
 
   const handleClose = () => {
+    if (isLoading || confirming) return
+    setError("")
     onOpenChange(false)
     setSelectedUser(null)
     setSearchTerm("")
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={value => { if (value) onOpenChange(true); else handleClose() }}>
       <DialogContent className="max-w-3xl max-h-[85vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="text-2xl font-bold text-primary flex items-center gap-2">
@@ -96,6 +108,7 @@ export function UserSelectorDialog({
           <Input
             placeholder="Buscar por nombre, apellido o legajo..."
             value={searchTerm}
+            disabled={isLoading || confirming}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-12 py-6"
           />
@@ -113,6 +126,7 @@ export function UserSelectorDialog({
               return (
                 <button
                   key={user.id}
+                  disabled={isLoading || confirming}
                   onClick={() => setSelectedUser(user)}
                   className={`w-full p-4 rounded-xl border-2 text-left flex justify-between ${
                     isSelected
@@ -145,13 +159,14 @@ export function UserSelectorDialog({
           )}
         </div>
 
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <DialogFooter className="border-t pt-4">
-          <Button variant="outline" onClick={handleClose}>
+          <Button variant="outline" onClick={handleClose} disabled={isLoading || confirming}>
             Cancelar
           </Button>
           <Button
             onClick={handleConfirm}
-            disabled={!selectedUser || selectedUser?.id === currentUser?.id}
+            disabled={!selectedUser || selectedUser?.id === currentUser?.id || isLoading || confirming}
           >
             {confirmLabel}
           </Button>

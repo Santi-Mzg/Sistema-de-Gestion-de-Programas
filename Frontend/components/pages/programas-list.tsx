@@ -87,7 +87,7 @@ export function ProgramasList(props: ProgramasListProps) {
   })
 
   const handleEliminarConfirm = async () => {
-    if (!puedeEliminar || !programaAEliminar?.id || !deptId || eliminando) return
+    if (!puedeEliminar || !programaAEliminar?.id || programaAEliminar.estado === 'APROBADO' || !deptId || eliminando) return
     const { id } = programaAEliminar
     try {
       await eliminarPrograma({ id })
@@ -196,7 +196,7 @@ export function ProgramasList(props: ProgramasListProps) {
     onHistorial={() => router.push(`/programas/${programa.id}/historial-estados`)}
     onVersiones={!esVistaVersiones ? () => router.push(`/programas/materia/${programa.materia?.id}/versiones`) : undefined}
     onPdf={puedePDF && programa.estado === 'APROBADO' ? () => setProgramaPDF(programa) : undefined}
-    onEliminar={puedeEliminar ? () => setProgramaAEliminar(programa) : undefined}
+    onEliminar={puedeEliminar && programa.estado !== 'APROBADO' ? () => setProgramaAEliminar(programa) : undefined}
     eliminarDeshabilitado={eliminando || !programa.id || !deptId}
   />
 

@@ -28,19 +28,7 @@ import {
 } from "lucide-react"
 import { useSetPasswordFlow } from "@/hooks/use-set-password"
 import { AboutDialog } from "@/components/modals/about-dialog"
-
-interface PasswordRequirement {
-  label: string
-  test: (password: string) => boolean
-}
-
-const passwordRequirements: PasswordRequirement[] = [
-  { label: "Mínimo 8 caracteres", test: (p) => p.length >= 8 },
-  { label: "Al menos una mayúscula", test: (p) => /[A-Z]/.test(p) },
-  { label: "Al menos una minúscula", test: (p) => /[a-z]/.test(p) },
-  { label: "Al menos un número", test: (p) => /[0-9]/.test(p) },
-  { label: "Al menos un carácter especial", test: (p) => /[!@#$%^&*(),.?":{}|<>]/.test(p) },
-]
+import { passwordRequirements } from "@/lib/password-requirements"
 
 export default function SetPasswordPage() {
   return (
@@ -94,7 +82,7 @@ function SetPasswordContent() {
     try {
       await setPassword({ token: token!, password: newPassword })
     } catch (err) {
-      setError("Error al procesar la solicitud. Intenta de nuevo.")
+      setError(err instanceof Error ? err.message : "No se pudo establecer la contraseña. Intente nuevamente.")
     } finally {
       setIsLoading(false)
     }
@@ -159,7 +147,10 @@ function SetPasswordContent() {
                 El enlace que utilizaste no es valido o ha expirado.
               </CardDescription>
             </CardHeader>
-            <CardContent className="text-center">
+            <CardContent className="space-y-3 text-center">
+              <Link href="/resend-activation" className="block text-sm text-primary underline">
+                Solicitar un nuevo enlace de activación
+              </Link>
               <Link href="/login">
                 <Button variant="outline" className="w-full">
                   Volver al inicio
@@ -262,7 +253,7 @@ function SetPasswordContent() {
               {/* Confirm Password Field */}
               <div className="space-y-2">
                 <label htmlFor="confirmPassword" className="text-sm font-medium text-foreground">
-                  Confirmar contrasña
+                  Confirmar contraseña
                 </label>
                 <div className="relative">
                   <Input
@@ -316,9 +307,10 @@ function SetPasswordContent() {
 
               {/* Error Message */}
               {error && (
-                <div className="bg-destructive/10 text-destructive text-sm p-3 rounded-lg border border-destructive/20 flex items-center gap-2">
-                  <AlertCircle size={16} />
-                  {error}
+                <div role="alert" className="bg-destructive/10 text-destructive text-sm p-3 rounded-lg border border-destructive/20 space-y-2">
+                  <p className="flex items-center gap-2"><AlertCircle size={16} />{error}</p>
+                  <Link href="/resend-activation" className="block underline">Solicitar un nuevo enlace de activación</Link>
+                  <Link href="/forgot-password" className="block underline">Recuperar contraseña de una cuenta ya activada</Link>
                 </div>
               )}
 
