@@ -40,11 +40,14 @@ public class ProgramaContextInterceptor implements HandlerInterceptor {
         String uri = org.springframework.web.util.UrlPathHelper.defaultInstance.getLookupPathForRequest(req);
         if (vars != null && vars.containsKey("deptId") && !dept.toString().equals(vars.get("deptId")))
             throw new AccessDeniedException("La operación no corresponde al departamento activo");
-        if (uri.endsWith("/administrativo-carga") || (req.getMethod().equals("POST") && uri.matches(".*/departamentos/[^/]+/programas"))) exigirRol(rol, Rol.ADMINISTRACION);
+        // Comparaciones por segmentos, sin patrones con retroceso sobre la URL.
+        // El límite negativo conserva las barras finales como segmentos vacíos.
+        String[] segmentos = uri.split("/", -1);
+        if (uri.endsWith("/administrativo-carga") || (req.getMethod().equals("POST") && esCreacionPrograma(segmentos))) exigirRol(rol, Rol.ADMINISTRACION);
         if (uri.endsWith("/docente-carga") || uri.endsWith("/profesor-carga")) exigirRol(rol, Rol.DOCENTE);
         if (uri.endsWith("/secretaria-carga")) exigirRol(rol, Rol.SECRETARIA);
         if (uri.endsWith("/mis-areas")) exigirRol(rol, Rol.COORDINADOR_AREA);
-        if (vars != null && vars.containsKey("id") && uri.matches(".*/programas/[0-9]+(?:/.*)?")) {
+        if (vars != null && vars.containsKey("id") && contieneRecursoConId(segmentos, "programas")) {
             ProgramaEntity p = programas.findById(Long.valueOf(vars.get("id"))).orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Programa no existente"));
             contexto.consultar(p, actor, rol);
             if (req.getMethod().equals("DELETE") && rol != Rol.SECRETARIA && rol != Rol.SYSTEM_ADMIN)
@@ -52,7 +55,7 @@ public class ProgramaContextInterceptor implements HandlerInterceptor {
             if (uri.endsWith("/pdf") && ((rol != Rol.SECRETARIA && rol != Rol.SYSTEM_ADMIN) || p.getEstadoActual() != EstadoPrograma.APROBADO))
                 throw new AccessDeniedException("Solo se permite el PDF de programas aprobados con el rol correspondiente");
         }
-        if (vars != null && vars.containsKey("id") && uri.matches(".*/areas/[0-9]+(?:/.*)?")) {
+        if (vars != null && vars.containsKey("id") && contieneRecursoConId(segmentos, "areas")) {
             AreaEntity area = areas.findById(Long.valueOf(vars.get("id"))).orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Área no existente"));
             if (!area.getDepartamento().getId().equals(dept)) throw new AccessDeniedException("El área no pertenece al departamento activo");
             if (rol == Rol.COORDINADOR_AREA && (area.getCoordinador() == null || !area.getCoordinador().getId().equals(actor.getId())))
@@ -62,6 +65,31 @@ public class ProgramaContextInterceptor implements HandlerInterceptor {
         }
         return true;
     }
+
+    private static boolean esCreacionPrograma(String[] segmentos) {
+        int cantidad = segmentos.length;
+        return cantidad >= 4
+                && "departamentos".equals(segmentos[cantidad - 3])
+                && !segmentos[cantidad - 2].isEmpty()
+                && "programas".equals(segmentos[cantidad - 1]);
+    }
+
+    private static boolean contieneRecursoConId(String[] segmentos, String recurso) {
+        for (int i = 1; i + 1 < segmentos.length; i++) {
+            if (recurso.equals(segmentos[i]) && esIdentificadorDecimal(segmentos[i + 1])) return true;
+        }
+        return false;
+    }
+
+    private static boolean esIdentificadorDecimal(String valor) {
+        if (valor.isEmpty()) return false;
+        for (int i = 0; i < valor.length(); i++) {
+            char caracter = valor.charAt(i);
+            if (caracter < '0' || caracter > '9') return false;
+        }
+        return true;
+    }
+
     private void exigirRol(Rol actual, Rol requerido) {
         if (actual != requerido) throw new AccessDeniedException("Seleccione el rol correspondiente a esta acción");
     }
